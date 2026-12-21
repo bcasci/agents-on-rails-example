@@ -47,6 +47,23 @@ The blueprint leaves these choices to you. This example made them:
 - `CLAUDE.md` and `AGENTS.md`: the instructions the agent reads first. `docs/standards/`: the standards it opens for the kind of change it makes.
 - `VERSION` and `CHANGELOG.md`: the current version and what each version holds. When `VERSION` changes on `main`, `.github/workflows/release.yml` creates the tag and the GitHub release.
 
+## Our own generators
+
+A generator can give the agent a file that already follows your rules. This repo has three, in
+[lib/generators/custom/](lib/generators/custom/):
+
+```bash
+bin/rails generate custom:model Invoice customer:references total_cents:integer
+bin/rails generate custom:test_file Customers --type=controller
+bin/rails generate custom:linter_rule NoDefaultScope --rule='docs/standards/models.md#scopes'
+```
+
+- Each file they make cites the rules it must follow, such as `# Rule: docs/standards/models.md#scopes`, and marks each decision that the agent must still make with `TODO(generator):`.
+- A generator looks up its rules before it writes anything. If a rule does not exist, it stops with an error, so the citation gets fixed at once. To see it, change `#scopes` to `#scope` in [model_generator.rb](lib/generators/custom/model/model_generator.rb) and run the first command.
+- `bin/check-generator-todos` fails while a mark remains, with its file and line.
+- `.claude/hooks/pre-write-generators.rb` refuses a new file that an agent writes by hand when `config/harness.yml` lists its kind under `generators`, and names the generator to run.
+- [order.rb](app/models/order.rb) shows a model with every decision made: the rules it follows are still cited, and the sections it does not need are gone.
+
 ## Our own linter rules
 
 A linter rule can refuse the mistakes your team cares about, with a message that tells the agent the fix.

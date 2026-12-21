@@ -1,0 +1,20 @@
+require "test_helper"
+
+class <%= tested_class %>Test < ActionDispatch::IntegrationTest
+  # <%= cite "cases" %>
+  # TODO(generator): request the page, then check the status and one thing a visitor sees.
+  test "shows the page" do
+    flunk "Write this case."
+  end
+
+  # TODO(generator): send values that the model refuses. Check that nothing is saved and the visitor sees why.
+  test "saves nothing when the values are invalid" do
+    flunk "Write this case, or delete it."
+  end
+
+  # <%= cite "one-owner" %>
+  # TODO(generator): write a case for each other result a request can have. Test the model's rules in its own test file.
+  test "gives the other result" do
+    flunk "Write this case, or delete it."
+  end
+end

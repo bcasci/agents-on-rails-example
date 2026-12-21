@@ -1,6 +1,8 @@
 class Customer < ApplicationRecord
+  # Rule: docs/standards/models.md#associations
   has_many :orders, dependent: :destroy
 
+  # Rule: docs/standards/models.md#validations
   validates :name, presence: true
 
   # nil when the customer has no orders. It reads the loaded orders, so a page that lists customers
