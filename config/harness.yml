@@ -32,14 +32,15 @@ checks:
 
   - name: standardrb
     command: bin/standardrb --force-exclusion
-    files: ["*.rb", "*.rake", "Gemfile", "Rakefile", "config.ru"]
+    files: ["*.rb", "*.rake", "Gemfile", "Rakefile", "config.ru", ".claude/hooks/*.rb"]
     when: [commit, push, ci]
     output:
       format: json
       args: --format json --out {output}
 
   # StandardRB skips hidden folders when it checks the whole repo, and it has no setting to add one.
-  # This step checks the agent hooks in CI. At commit and push the step above gets them by name.
+  # This step checks the agent hooks in CI. At commit and push the step above gets them by name, through its
+  # own pattern: "*" does not match a path that starts with a dot.
   - name: standardrb-hooks
     command: bin/standardrb --force-exclusion .claude/hooks
     when: [ci]
