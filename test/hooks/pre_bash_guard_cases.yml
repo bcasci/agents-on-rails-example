@@ -270,6 +270,29 @@ cases:
       command: timeout 600 bin/rails test
     expected:
       decision: allow
+  - name: printing a key file named with a wildcard
+    input:
+      command: cat config/*.key
+    expected:
+      decision: refuse
+      message: secret
+  - name: printing the secrets of Kamal, Rails' deploy tool
+    input:
+      command: bin/kamal secrets print
+    expected:
+      decision: refuse
+      message: secret
+  - name: printing Kamal's secrets file
+    input:
+      command: cat .kamal/secrets
+    expected:
+      decision: refuse
+      message: secret
+  - name: a Kamal command that reads no secret
+    input:
+      command: bin/kamal app logs
+    expected:
+      decision: allow
 
   # This repo: more ways to run the same skip, and reads that stay allowed
   - name: a skip inside backticks

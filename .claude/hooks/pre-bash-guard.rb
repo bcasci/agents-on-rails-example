@@ -29,7 +29,10 @@ module PreBashGuard
     /credentials:(?:show|edit|diff)/,
     /\.credentials\b/, # Rails.application.credentials, also inside a quoted Ruby snippet
     /master\.key/,
+    /config\/[^\s'"]*\.key\b/, # also config/*.key: the shell fills in the * after this check
     /credentials\/[^\s'"]*\.key/,
+    /\bkamal\s+secrets\b/, # Kamal, Rails' deploy tool, prints them
+    /\.kamal\/secrets/,
     /RAILS_MASTER_KEY/
   ].freeze
   ENCRYPTED = /[^\s'"]*\.yml\.enc\b/
