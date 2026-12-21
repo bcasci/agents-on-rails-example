@@ -35,6 +35,7 @@ bin/setup --skip-server    # install gems, turn on the git hooks, set up the dat
 - Before you push, review your own change against `REVIEW.md` and fix what blocks.
 - The git hooks in `.githooks/` run the commit and push steps of `config/harness.yml`. Never skip them: fix what they report. An agent hook refuses `--no-verify`, `git commit -n` and changes of `core.hooksPath`.
 - `config/harness.yml` holds the settings of these checks. Propose a change to it, such as a new check, in its own pull request; only the owner merges it.
+- Our own linter rules are in `lib/rubocop/cop/custom/` (Ruby) and `.herb/rules/` (ERB). When one refuses your code, read the standard its message names and change the code. Never switch a rule off with a `standard:disable`, `rubocop:disable` or `herb:disable` comment.
 - Never read, print or edit the Rails credentials or their keys (`config/master.key`, `RAILS_MASTER_KEY`, `credentials:show`). Ask the owner. An agent hook refuses these commands.
 - No rule for private data is set yet: this repo stores no real customer data; the customers in the fixtures and seeds are invented. The owner adds that rule with the first model that holds it.
 

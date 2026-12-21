@@ -48,6 +48,16 @@ checks:
       format: json
       args: --format json --out {output}
 
+  # Herb checks the ERB templates, with its own rules and ours in .herb/rules/. npx fetches this version
+  # of Herb, the same one as in .herb.yml. Without file arguments it checks what .herb.yml covers.
+  - name: herb
+    command: npx --yes @herb-tools/linter@0.11.3 --no-color
+    files: ["*.erb"]
+    when: [commit, push, ci]
+    output:
+      format: json
+      args: --format json --output-file {output}
+
   # Rails' own bin/bundler-audit reads config/bundler-audit.yml, the list of ignored advisories, only
   # when it gets no arguments or just `check`. So give it no output args: they would drop that list.
   - name: bundler-audit

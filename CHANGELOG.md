@@ -17,7 +17,7 @@ A pull request adds its entry under Unreleased.
 - One small feature, so that the examples have code to act on: a page that lists customers, each with the date of its last order, or "No orders yet". It has two models, `Customer` and `Order`, one controller, one page, and tests.
 - A check for repeated queries, on for every test: a test fails when one query runs once per row of a list, and the failure names the query and a likely fix. It uses the Prosopite gem.
 - Three custom Ruby linter rules, run by StandardRB: no `save(validate: false)`, no data change in a migration, and no `sleep` or `skip` in a test. Each has a test, and a message that names the fix and the standard behind it.
-- Two custom ERB linter rules, for Herb: no text typed into a view, and no `if`, `unless` or `case` in an output tag. They are tested the same way.
+- Two custom ERB linter rules, for Herb: no text typed into a view, and no `if`, `unless` or `case` in an output tag. They are tested the same way. A new `herb` step in `config/harness.yml` runs Herb at commit, at push and in CI.
 - Three new standards explain the rules: `models.md`, `migrations.md` and `views.md`. `testing.md` has three new rules.
 - The README and `AGENTS.md` now open by saying that this repo is an example.
 
