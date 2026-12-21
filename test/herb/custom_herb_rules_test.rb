@@ -12,6 +12,8 @@ class CustomHerbRulesTest < Minitest::Test
   ROOT = File.expand_path("../..", __dir__)
   HERB = "@herb-tools/linter@#{YAML.load_file(File.join(ROOT, ".herb.yml")).fetch("version")}"
 
+  NODE = system("npx", "--version", out: File::NULL)
+
   CONDITIONAL = "custom-no-conditional-in-output-tag"
   TEXT = "custom-no-literal-text"
 
@@ -46,6 +48,12 @@ class CustomHerbRulesTest < Minitest::Test
       JSON.parse(out).fetch("offenses").select { |offense| offense["code"].start_with?("custom-") }
         .group_by { |offense| File.basename(offense["filename"], ".html.erb") }
     end
+  end
+
+  # Someone without Node can still run the other tests. In config/harness.yml, `exceptions` approves this
+  # skip, and `bin/check-exceptions` fails once its end date has passed.
+  def setup
+    skip "Install Node to run the tests of the Herb rules" unless NODE # standard:disable Custom/NoSleepOrSkipInTest
   end
 
   FILES.each do |name, (_, rules)|

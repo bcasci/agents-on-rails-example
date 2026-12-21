@@ -1,0 +1,134 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# bin/check-exceptions: a starter. An approved exception lets one file break one custom linter rule until a
+# date. It needs two things: a comment in the file that turns the rule off, which is what the linter obeys,
+# and an entry in the `exceptions` section of config/harness.yml, which only the owner merges.
+#
+# This check fails when
+#   - a comment turns off one of your custom linter rules and no entry names that file and that rule;
+#   - an entry has no reason or no end date, is past its end date, or ends more than 90 days ahead.
+#
+# Run:  bin/check-exceptions     (a `ci` step in config/harness.yml)
+# Exit: 0 when every exception is approved and current; 1 otherwise, one line per problem.
+#
+# It reads comments only. It does not see a rule turned off in the linter's own settings, such as
+# .rubocop_custom.yml or .herb.yml.
+
+require "date"
+require "open3"
+require "ripper"
+require "yaml"
+
+MAX_DAYS = 90
+
+# SET FOR YOUR REPO: how to recognize your custom rules. Ruby rules are in the department Custom, in this
+# folder. The names of ERB rules start with custom-.
+DEPARTMENT = "Custom"
+RUBY_RULES = "lib/rubocop/cop/custom/**/*.rb"
+ERB_RULE = /\Acustom-/
+
+# One entry of the `exceptions` section.
+Entry = Struct.new(:check, :subject, :reason, :until) do
+  def self.from(item) = new(*(item.is_a?(Hash) ? item : {}).values_at("check", "subject", "reason", "until"))
+
+  def problem(today)
+    empty = %w[check subject reason].select { |key| self[key].to_s.strip.empty? }
+    return "#{name} needs #{empty.join(" and ")}." if empty.any?
+    return "#{name} needs an end date in `until`, written as 2027-03-01." unless self.until.instance_of?(Date)
+    if self.until < today
+      return "#{name} ended on #{self.until}. Fix the code and remove the entry, or ask the owner to renew it. " \
+             "Its reason was: #{reason}"
+    end
+    return if self.until <= today + MAX_DAYS
+
+    "#{name} ends on #{self.until}, more than #{MAX_DAYS} days ahead. The latest end date today is #{today + MAX_DAYS}."
+  end
+
+  def name = "config/harness.yml: the exception for #{check || "(no check)"} in #{subject || "(no subject)"}"
+end
+
+# The comments that turn a linter rule off.
+module TurnedOff
+  NAME = %r{[A-Za-z][\w/]*}
+  # The modes disable and todo, and their -next forms. StandardRB reads the same comments with standard: too.
+  DISABLE = /#\s*(?:rubocop|standard)\s*:\s*(?:disable|todo)(?:-next)?\s+(#{NAME}(?:\s*,\s*#{NAME})*)/
+  # The modes push and next turn off each rule written with a minus sign.
+  MINUS = /#\s*rubocop\s*:\s*(?:push|next)\s+([-+]#{NAME}(?:\s+[-+]#{NAME})*)/
+  RUBY_FILE = %r{\.(?:rb|rake|ru|gemspec|jbuilder)\z|(?:\A|/)(?:Gemfile|Rakefile)\z}
+  ERB_FILE = /\.(?:erb|herb)\z/
+
+  module_function
+
+  # [line, rule] for each custom rule that a comment in the file turns off. The rule is "all" or "Custom" when
+  # the comment turns off every rule, or every custom Ruby rule, at once.
+  def in_file(path)
+    text = File.read(path, encoding: "UTF-8").scrub
+    if path.match?(ERB_FILE) then in_erb(text)
+    elsif path.match?(RUBY_FILE) || text.match?(/\A#!.*\bruby\b/) then in_ruby(text)
+    else []
+    end
+  end
+
+  # Ripper finds the comments, so the same words inside a string do not count.
+  def in_ruby(text)
+    return [] unless text.match?(/(?:rubocop|standard)\s*:/)
+
+    Ripper.lex(text).select { |token| token[1] == :on_comment }.flat_map do |(line, _), _, comment|
+      names = comment[DISABLE, 1].to_s.split(/\s*,\s*/) + comment[MINUS, 1].to_s.split.grep(/\A-/).map { |name| name[1..] }
+      names.filter_map { |name| custom_ruby_rule(name) }.map { |rule| [line, rule] }
+    end
+  end
+
+  # RuboCop also obeys a rule's name without its department.
+  def custom_ruby_rule(name)
+    return name if name == "all" || name == DEPARTMENT || name.start_with?("#{DEPARTMENT}/")
+
+    "#{DEPARTMENT}/#{name}" if ruby_rules.include?(name)
+  end
+
+  def ruby_rules = @ruby_rules ||= Dir.glob(RUBY_RULES).flat_map { |file| File.read(file).scan(/^\s*class (\w+)/).flatten }
+
+  # <%# herb:disable rule, other-rule 2 %> turns off rules, and <%# herb:linter ignore %> all of them.
+  def in_erb(text)
+    text.to_enum(:scan, /<%#\s*herb:(?:disable\s+(.*?)|linter\s+(ignore)\s*)%>/m).flat_map do
+      comment = Regexp.last_match
+      line = comment.pre_match.count("\n") + 1
+      names = comment[2] ? ["all"] : comment[1].split(",").filter_map { |entry| entry.split.first }
+      names.select { |name| name == "all" || name.match?(ERB_RULE) }.map { |rule| [line, rule] }
+    end
+  end
+end
+
+# Every file that git does not ignore, except vendor/: in GitHub Actions, setup-ruby installs the gems there.
+def files
+  output, status = Open3.capture2("git", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", ".", ":!vendor")
+  abort "check-exceptions: git could not list the files. Run it inside the repo." unless status.success?
+  output.split("\0").uniq.select { |path| File.file?(path) }
+end
+
+def comment_problem(place, rule, entries, path)
+  if ["all", DEPARTMENT].include?(rule)
+    return "#{place}: this comment turns off every custom linter rule. Fix the code, or name the one rule to turn off."
+  end
+  # An entry that is wrong or past its date is reported once, by Entry#problem.
+  return if entries.any? { |entry| entry.check == rule && entry.subject == path }
+
+  "#{place}: this comment turns off #{rule} with no approved exception. Fix the code and remove the comment. " \
+    "If the code must stay, propose an entry under `exceptions` in config/harness.yml; only the owner approves it."
+end
+
+Dir.chdir(File.expand_path("..", __dir__))
+harness = YAML.safe_load_file("config/harness.yml", permitted_classes: [Date]) || {}
+entries = Array(harness["exceptions"]).map { |item| Entry.from(item) }
+
+problems = entries.filter_map { |entry| entry.problem(Time.now.utc.to_date) }
+problems += files.flat_map do |path|
+  TurnedOff.in_file(path).filter_map { |line, rule| comment_problem("#{path}:#{line}", rule, entries, path) }
+end
+
+if problems.any?
+  puts problems
+  exit 1
+end
+puts "#{entries.size} approved exception(s), each with a reason and a current end date."
