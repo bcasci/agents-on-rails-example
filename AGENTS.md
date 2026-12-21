@@ -48,6 +48,6 @@ bin/setup --skip-server    # install gems, turn on the git hooks, set up the dat
 
 The file `VERSION` holds the current version. On every push to `main`, `.github/workflows/release.yml` reads it. If that version has no git tag yet, the workflow waits for CI to pass on that commit, then creates the tag and the GitHub release. Never create a tag or a release by hand.
 
-- This repo releases the same version number as [agents-on-rails-blueprint](https://github.com/bcasci/agents-on-rails-blueprint), and it releases first. "Releasing a version" in the blueprint's `docs/agents/maintain-this-repo.md` says when to release and how to pick the number.
+- The blueprint releases first. This repo releases on its own afterwards, once it matches the new blueprint version, and takes the same number. No workflow in either repo checks the other one.
 - The release pull request changes `VERSION`, changes the blueprint version the README names, and moves the entries under `## [Unreleased]` in `CHANGELOG.md` to a new heading such as `## [0.2.0] - 2027-01-15`. Those entries become the release notes.
 - After the merge, read the result of the `release` workflow and confirm that the release exists.
