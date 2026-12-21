@@ -36,7 +36,7 @@ The blueprint leaves these choices to you. This example made them:
 
 ## What is in it
 
-- `config/harness.yml`: the settings of the checks that steer the agent, in one file only the owner changes. Its `checks` section is the one list of every check, and when each runs (commit, push, CI).
+- `config/harness.yml`: the settings of the checks that steer the agent, in one file. Its `checks` section is the one list of every check, and when each runs (commit, push, CI). Its `owner_files` section can list files that only the owner may merge a change to, this file included. The entries are commented out: off in this example so agents can keep it current. In your own repo, uncomment them so only you can merge changes to these files.
 - `bin/checks`: runs the steps of that list for one moment: `bin/checks commit`, `bin/checks push`, `bin/checks ci`.
 - `.githooks/pre-commit` and `.githooks/pre-push`: git hooks that call `bin/checks`. `bin/setup` turns them on.
 - `config/ci.rb`: Rails' own `bin/ci` reads the `ci` steps of that list. `.github/workflows/ci.yml` runs `bin/ci` on every pull request and every push to `main`.
@@ -48,7 +48,7 @@ The blueprint leaves these choices to you. This example made them:
 - `CLAUDE.md` and `AGENTS.md`: the instructions the agent reads first. `docs/standards/`: the standards it opens for the kind of change it makes.
 - `.github/pull_request_template.md`: the text every pull request starts from. It holds the acceptance checklist, and `.github/review/count-checklist` says whether every line of it is ticked.
 - `.github/workflows/review.yml`: runs that script on every pull request and posts the result as the status `review`, beside `ci`. The step where a second agent reviews the code is in the file, commented out, because it needs a credential. Until someone turns it on, the status says that no agent reviewed the code.
-- `bin/weekly-cleanup`: looks for tests slower than the limit in `config/harness.yml` and for approved exceptions past their end date. `.github/workflows/weekly-cleanup.yml` runs it every Monday and keeps what it finds in one GitHub issue, which it closes when nothing is left. The step where an agent opens a small pull request is in the workflow, commented out, because it needs a credential.
+- `bin/weekly-cleanup`: looks for tests slower than the limit in `config/harness.yml` and leaves out the approved exceptions. `.github/workflows/weekly-cleanup.yml` runs it every Monday and keeps what it finds in one GitHub issue, which it closes when nothing is left. The step where an agent opens a small pull request is in the workflow, commented out, because it needs a credential.
 - `bin/merge`: merges a pull request only when `ci` and `review` both pass on its latest commit, its checklist is finished, it holds the latest `main`, and it changes no file listed under `owner_files` in `config/harness.yml`. A marked place takes your own conditions.
 - `bin/check-limits`: fails when a number is past its limit in `config/harness.yml`, or when a change loosens a limit. Here the number is lines of test per line of code.
 - `REVIEW.md`: which problems block a merge, for the agent that reviews a change.
@@ -95,16 +95,15 @@ This repo has five, as ideas for yours. They are based on rules in Boswell, the 
 
 ### An approved exception
 
-Sometimes the code is right and the rule does not fit. The owner can then let one file break one rule until a
-date. This repo has one: [custom_herb_rules_test.rb](test/herb/custom_herb_rules_test.rb) skips its tests on a
+Sometimes the code is right and the rule does not fit. The owner can then let one file break one rule.
+This repo has one: [custom_herb_rules_test.rb](test/herb/custom_herb_rules_test.rb) skips its tests on a
 machine without Node, and `Custom/NoSleepOrSkipInTest` refuses `skip`. It takes two parts:
 
 - the comment `standard:disable` on that line, which StandardRB obeys;
-- an entry under `exceptions` in [config/harness.yml](config/harness.yml), with the reason and the end date. Only the owner merges it.
+- an entry under `exceptions` in [config/harness.yml](config/harness.yml), with the reason.
 
-`bin/check-exceptions`, a step of `bin/ci`, fails when the first has no second. To see it, change `until` to a
-past date and run `bin/check-exceptions`: it names the exception that ended. The same will happen in CI after
-the real date, until the owner renews the entry or someone removes the skip.
+`bin/check-exceptions`, a step of `bin/ci`, fails when the first has no second. To see it, remove the entry and run
+`bin/check-exceptions`: it names the file, the line and the rule.
 
 ## Try a refused commit in a minute
 

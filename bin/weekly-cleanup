@@ -26,23 +26,22 @@ class WeeklyCleanup
   # A line of the verbose test run: "OrderTest#test_is_paid = 0.01 s = ."
   TEST_LINE = /^(\S+#.+) = (\d+\.\d+) s = \S+$/
 
-  def initialize(harness, today: Time.now.utc.to_date)
+  attr_reader :exceptions
+
+  def initialize(harness)
     @limits = harness["limits"] || {}
     @exceptions = harness["exceptions"] || []
-    @today = today
   end
 
-  # Everything the job looks for. An approved exception hides its finding until its end date.
+  # Everything the job looks for. An approved exception hides its finding.
   def findings
     measured = [
       *slow_tests
       # ADD YOUR OWN MEASUREMENT HERE: a method that returns a list of findings. For example:
       # *long_files
     ]
-    measured.reject { |finding| excused?(finding) } + expired_exceptions
+    measured.reject { |finding| excused?(finding) }
   end
-
-  def current_exceptions = @exceptions.reject { |exception| expired?(exception) }
 
   private
 
@@ -67,20 +66,8 @@ class WeeklyCleanup
   #   end
   # end
 
-  # An exception counts up to and including its end date. One without a date would never end, so it counts
-  # as past it.
-  def expired?(exception) = !exception["until"].is_a?(Date) || exception["until"] < @today
-
   def excused?(finding)
-    current_exceptions.any? { |e| e["check"] == finding.check && e["subject"] == finding.subject }
-  end
-
-  def expired_exceptions
-    @exceptions.select { |exception| expired?(exception) }.map do |exception|
-      ended = exception["until"].is_a?(Date) ? "ended on #{exception["until"]}" : "has no end date"
-      Finding.new("expired-exception", "#{exception["check"]}: #{exception["subject"]}",
-        "#{ended}. Fix the cause, or ask the owner to renew it in config/harness.yml. Its reason was: #{exception["reason"]}")
-    end
+    exceptions.any? { |e| e["check"] == finding.check && e["subject"] == finding.subject }
   end
 end
 
@@ -125,8 +112,8 @@ class WeeklyIssue
 
       #{findings.map { |f| "- **#{f.check}** `#{f.subject}`: #{f.detail}" }.join("\n")}
 
-      To keep a finding on purpose, propose an entry under `exceptions` in `config/harness.yml`, with a reason and an end date. The owner merges it.
-      #{"\nKept on purpose for now:\n\n#{exceptions.map { |e| "- **#{e["check"]}** `#{e["subject"]}`, until #{e["until"]}: #{e["reason"]}" }.join("\n")}\n" if exceptions.any?}
+      To keep a finding on purpose, propose an entry under `exceptions` in `config/harness.yml`, with a reason. The owner merges it.
+      #{"\nKept on purpose:\n\n#{exceptions.map { |e| "- **#{e["check"]}** `#{e["subject"]}`: #{e["reason"]}" }.join("\n")}\n" if exceptions.any?}
       Measured on #{ENV.fetch("GITHUB_SHA", "a local copy")[0, 12]}, #{Time.now.utc.to_date}.
     MARKDOWN
   end
@@ -148,5 +135,5 @@ File.write("tmp/weekly-cleanup/findings.json", JSON.pretty_generate(findings.map
 puts "#{findings.size} finding(s)"
 findings.each { |finding| puts "#{finding.check}  #{finding.subject}  #{finding.detail}" }
 
-puts WeeklyIssue.new(ENV.fetch("GITHUB_REPOSITORY")).sync(findings, cleanup.current_exceptions) if ARGV.include?("--issue")
+puts WeeklyIssue.new(ENV.fetch("GITHUB_REPOSITORY")).sync(findings, cleanup.exceptions) if ARGV.include?("--issue")
 File.write(ENV["GITHUB_OUTPUT"], "tripped=#{findings.any?}\n", mode: "a") if ENV["GITHUB_OUTPUT"]

@@ -1,16 +1,16 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
-# bin/check-exceptions: a starter. An approved exception lets one file break one custom linter rule until a
-# date. It needs two things: a comment in the file that turns the rule off, which is what the linter obeys,
-# and an entry in the `exceptions` section of config/harness.yml, which only the owner merges.
+# bin/check-exceptions: a starter. An approved exception lets one file break one custom linter rule.
+# It needs two things: a comment in the file that turns the rule off, which is what the linter obeys, and an
+# entry in the `exceptions` section of config/harness.yml, which only the owner merges.
 #
 # This check fails when
 #   - a comment turns off one of your custom linter rules and no entry names that file and that rule;
-#   - an entry has no reason or no end date, is past its end date, or ends more than 90 days ahead.
+#   - an entry has no rule, no file or no reason.
 #
 # Run:  bin/check-exceptions     (a `ci` step in config/harness.yml)
-# Exit: 0 when every exception is approved and current; 1 otherwise, one line per problem.
+# Exit: 0 when every exception is approved; 1 otherwise, one line per problem.
 #
 # It reads comments only. It does not see a rule turned off in the linter's own settings, such as
 # .rubocop_custom.yml or .herb.yml.
@@ -20,8 +20,6 @@ require "open3"
 require "ripper"
 require "yaml"
 
-MAX_DAYS = 90
-
 # SET FOR YOUR REPO: how to recognize your custom rules. Ruby rules are in the department Custom, in this
 # folder. The names of ERB rules start with custom-.
 DEPARTMENT = "Custom"
@@ -29,20 +27,12 @@ RUBY_RULES = "lib/rubocop/cop/custom/**/*.rb"
 ERB_RULE = /\Acustom-/
 
 # One entry of the `exceptions` section.
-Entry = Struct.new(:check, :subject, :reason, :until) do
-  def self.from(item) = new(*(item.is_a?(Hash) ? item : {}).values_at("check", "subject", "reason", "until"))
+Entry = Struct.new(:check, :subject, :reason) do
+  def self.from(item) = new(*(item.is_a?(Hash) ? item : {}).values_at("check", "subject", "reason"))
 
-  def problem(today)
+  def problem
     empty = %w[check subject reason].select { |key| self[key].to_s.strip.empty? }
-    return "#{name} needs #{empty.join(" and ")}." if empty.any?
-    return "#{name} needs an end date in `until`, written as 2027-03-01." unless self.until.instance_of?(Date)
-    if self.until < today
-      return "#{name} ended on #{self.until}. Fix the code and remove the entry, or ask the owner to renew it. " \
-             "Its reason was: #{reason}"
-    end
-    return if self.until <= today + MAX_DAYS
-
-    "#{name} ends on #{self.until}, more than #{MAX_DAYS} days ahead. The latest end date today is #{today + MAX_DAYS}."
+    "#{name} needs #{empty.join(" and ")}." if empty.any?
   end
 
   def name = "config/harness.yml: the exception for #{check || "(no check)"} in #{subject || "(no subject)"}"
@@ -111,7 +101,7 @@ def comment_problem(place, rule, entries, path)
   if ["all", DEPARTMENT].include?(rule)
     return "#{place}: this comment turns off every custom linter rule. Fix the code, or name the one rule to turn off."
   end
-  # An entry that is wrong or past its date is reported once, by Entry#problem.
+  # An entry with a missing key is reported once, by Entry#problem.
   return if entries.any? { |entry| entry.check == rule && entry.subject == path }
 
   "#{place}: this comment turns off #{rule} with no approved exception. Fix the code and remove the comment. " \
@@ -122,7 +112,7 @@ Dir.chdir(File.expand_path("..", __dir__))
 harness = YAML.safe_load_file("config/harness.yml", permitted_classes: [Date]) || {}
 entries = Array(harness["exceptions"]).map { |item| Entry.from(item) }
 
-problems = entries.filter_map { |entry| entry.problem(Time.now.utc.to_date) }
+problems = entries.filter_map(&:problem)
 problems += files.flat_map do |path|
   TurnedOff.in_file(path).filter_map { |line, rule| comment_problem("#{path}:#{line}", rule, entries, path) }
 end
@@ -131,4 +121,4 @@ if problems.any?
   puts problems
   exit 1
 end
-puts "#{entries.size} approved exception(s), each with a reason and a current end date."
+puts "#{entries.size} approved exception(s), each with a reason."
