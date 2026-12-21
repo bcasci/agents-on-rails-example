@@ -30,6 +30,7 @@ A pull request adds its entry under Unreleased.
 - Two custom ERB linter rules, for Herb: no text typed into a view, and no `if`, `unless` or `case` in an output tag. They are tested the same way. A new `herb` step in `config/harness.yml` runs Herb at commit, at push and in CI.
 - Three new standards explain the rules: `models.md`, `migrations.md` and `views.md`. `testing.md` has three new rules.
 - The README and `AGENTS.md` now open by saying that this repo is an example.
+- A commit and a push check the style of a changed agent hook too. Before, only CI did, because the pattern `*.rb` does not match the hidden folder `.claude/`.
 - The hook that refuses unsafe commands also reads a git command after a word of the shell (`if ...; then`, a loop, `{`, `!`) and after `timeout`. Before, `if true; then git commit -n; fi` got through. The change is copied from the blueprint.
 
 ## [0.1.0] - 2026-12-21
