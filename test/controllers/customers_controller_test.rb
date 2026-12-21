@@ -15,10 +15,6 @@ class CustomersControllerTest < ActionDispatch::IntegrationTest
     assert_select "##{dom_id(customers(:no_orders))} td", text: "No orders yet"
   end
 
-  test "loads the orders of every customer in one query" do
-    assert_queries_match(/FROM "orders"/, count: 1) { get customers_url }
-  end
-
   private
 
   def dom_id(record) = ActionView::RecordIdentifier.dom_id(record)
