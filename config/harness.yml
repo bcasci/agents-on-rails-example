@@ -3,8 +3,8 @@
 # .standard.yml, .claude/settings.json, .github/workflows/ci.yml.
 #
 # The whole file is a rule file: an agent may propose a change, such as a new check, and the owner
-# merges it. This app has applied the blueprint's First stage, so the file has one section, checks.
-# The later stages add limits, exceptions, owner_files and generators (see the blueprint's starter).
+# merges it. It has two sections, checks and generators. The blueprint's starter also has limits,
+# exceptions and owner_files, for its later stages.
 
 # --- checks ---------------------------------------------------------------------------------------
 # The one list of every check this repo runs. bin/checks reads it, the git hooks (.githooks/) run its
@@ -69,9 +69,41 @@ checks:
     command: env RAILS_ENV=test bin/rails db:seed:replant
     when: [ci]
 
+  # Fails while a file still has a decision that a generator left open. In CI it reads the whole repo.
+  - name: generator-todos
+    command: bin/check-generator-todos
+    files: ["*", ".*"]
+    when: [commit, ci]
+
   # The system tests that the generated workflow ran. Left out while test/system/ does not exist:
   # bin/rails test:system fails with a LoadError when the folder is missing. Turn it on with the
   # first system test, and add the Chrome setup to .github/workflows/ci.yml.
   # - name: system-tests
   #   command: bin/rails db:test:prepare test:system
   #   when: [ci]
+
+# --- generators -----------------------------------------------------------------------------------
+# The kinds of new files that must come from a generator. The agent hook that runs before a file is
+# written (.claude/hooks/pre-write-generators.rb) refuses a new file whose path matches, and shows the
+# generator to run and why. A file that exists can always be edited.
+#
+# Each entry:
+#   name:      the kind of file.
+#   paths:     path patterns from the root of the repo. * stays in one folder, **/ spans folders.
+#   generator: the command that makes the file.
+#   why:       what the generator gets right that a hand-written file misses.
+
+generators:
+  - name: model
+    paths: [app/models/*.rb] # not app/models/concerns/
+    generator: bin/rails generate custom:model <Name> <field:type ...>, or <Name> --plain for a class with no table
+    why: >-
+      The file cites the rules of docs/standards/models.md and marks each decision to make, and the
+      command makes the test file and the migration too.
+
+  - name: test file
+    paths: [test/models/*_test.rb, test/controllers/*_test.rb]
+    generator: bin/rails generate custom:test_file <Name> --type=<model|plain|controller>
+    why: >-
+      The file cites the rules of docs/standards/testing.md and has a marked blank for each case to decide.
+      If the class has a test file already, add the case there.
