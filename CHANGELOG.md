@@ -6,6 +6,8 @@ A pull request adds its entry under Unreleased.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-21
+
 - A skill, `add-a-model`, in `.claude/skills/`: the steps for a new model, from the generator to a proven test, and how to tell it worked.
 - `app/models/AGENTS.md`, a short checklist for a change to a model that points to the models standard. `CLAUDE.md` beside it is a link to it, so Claude Code loads it when it works on a file in that folder.
 - Approved exceptions: `config/harness.yml` has an `exceptions` section with one real entry, which lets one test file break the rule against `skip`. The new step `exceptions` runs `bin/check-exceptions` in CI. It fails when a comment turns off one of our linter rules with no entry.
