@@ -1,24 +1,66 @@
-# README
+# agents-on-rails-example
 
-This README would normally document whatever steps are necessary to get the
-application up and running.
+This repository is one possible result of applying
+[agents-on-rails-blueprint](https://github.com/bcasci/agents-on-rails-blueprint) **v0.1.0**
+(the First stage only) to a new Rails 8.1 app. It is not a template. Read it to see what the
+blueprint's steps look like in a real repository, then make your own choices in your own repo.
 
-Things you may want to cover:
+The app has no product features. It is `rails new` plus the First stage of the blueprint, applied by
+an AI coding agent (Claude Code) that followed the blueprint's `AGENTS.md`. The commits show each
+step in order.
 
-* Ruby version
+This repository's version matches the blueprint's: tag `v0.1.0` here was built from tag `v0.1.0` there.
 
-* System dependencies
+## The choices made here
 
-* Configuration
+The blueprint leaves these choices to you. This app made them:
 
-* Database creation
+| Choice | Used here |
+| --- | --- |
+| Style checker | StandardRB, with standard-rails |
+| Tests | Minitest with fixtures |
+| Security scan of the code | Brakeman |
+| Security scan of the gems | bundler-audit |
+| AI coding agent | Claude Code |
+| CI (the checks that run on every pull request) | GitHub Actions |
 
-* Database initialization
+## What is in it
 
-* How to run the test suite
+- `config/checks.yml`: the one list of every check, and when each runs (commit, push, CI).
+- `bin/checks`: runs the steps of that list for one moment: `bin/checks commit`, `bin/checks push`, `bin/checks ci`.
+- `.githooks/pre-commit` and `.githooks/pre-push`: git hooks that call `bin/checks`. `bin/setup` turns them on.
+- `config/ci.rb`: Rails' own `bin/ci` reads the `ci` steps of `config/checks.yml`. `.github/workflows/ci.yml` runs `bin/ci` on every pull request.
+- `.claude/settings.json` and `.claude/hooks/pre-bash-guard.rb`: an agent hook that refuses shell commands that skip the git hooks (such as `git commit --no-verify`) or read the Rails credentials.
+- `CLAUDE.md` and `AGENTS.md`: the instructions the agent reads first. `docs/standards/`: the first two standards.
 
-* Services (job queues, cache servers, search engines, etc.)
+## Try a refused commit in a minute
 
-* Deployment instructions
+You need Ruby 3.3.6 and Bundler.
 
-* ...
+```bash
+git clone https://github.com/bcasci/agents-on-rails-example.git
+cd agents-on-rails-example
+bin/setup --skip-server          # installs gems, turns on the git hooks, prepares the database
+printf 'x = {:a=>1}\n' > app/models/bad_style.rb
+git add app/models/bad_style.rb
+git commit -m "Try a badly styled file"
+```
+
+The commit hook runs the `standardrb` step on the staged file, finds the style problems, and refuses
+the commit. Its findings are in `tmp/checks/standardrb.json`. Run `bin/standardrb --fix`, stage the
+file again, and the commit goes through. Remove the file when you are done.
+
+## Why bin/ci is red
+
+`bin/ci` fails on purpose. A fresh `rails new` app already has two Critical findings, and this
+repository leaves them for the owner to decide:
+
+- Brakeman reports that Ruby 3.3.6 has a critical security problem and asks for a newer Ruby.
+- bundler-audit reports Critical advisories in the `image_processing` gem and asks for a newer version.
+
+The fix for each is an upgrade, which is the owner's call, not the agent's. The other steps pass.
+The run's findings are in `tmp/checks/`.
+
+## License
+
+MIT, the same as the blueprint.

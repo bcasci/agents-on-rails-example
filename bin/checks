@@ -26,6 +26,14 @@ NEXT_STEP = {
   "ci" => "fix them and run bin/checks ci again"
 }.freeze
 
+# Commit and push read the list from the commit being checked, not from the working folder.
+MISSING_LIST = {
+  "commit" => "config/checks.yml is not in this commit. Stage it with the commit (git add config/checks.yml), " \
+              "then commit again. Commit the list before you turn the hooks on.",
+  "push" => "config/checks.yml is not in a commit being pushed. Commit it, then push again.",
+  "ci" => "config/checks.yml is missing. Add the list of checks there; the starter shows the shape."
+}.freeze
+
 def usage(message)
   warn "bin/checks: #{message}"
   exit 2
@@ -75,7 +83,7 @@ end
 
 def load_steps(dir, mode)
   path = File.join(dir, "config/checks.yml")
-  usage("config/checks.yml is missing") unless File.exist?(path)
+  usage(MISSING_LIST.fetch(mode)) unless File.exist?(path)
   steps = YAML.safe_load_file(path).fetch("steps")
   steps.each do |step|
     usage("each step needs a name, a command and a `when` list: #{step.inspect}") unless

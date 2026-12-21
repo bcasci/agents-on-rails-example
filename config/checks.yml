@@ -39,13 +39,11 @@ steps:
       format: json
       args: --format json --out {output}
 
-  # `check` must be given: bin/bundler-audit adds config/bundler-audit.yml only for `check` or no arguments.
+  # Rails' own bin/bundler-audit reads config/bundler-audit.yml, the list of ignored advisories, only
+  # when it gets no arguments or just `check`. So give it no output args: they would drop that list.
   - name: bundler-audit
     command: bin/bundler-audit check
     when: [ci]
-    output:
-      format: json
-      args: --format json --output {output}
 
   - name: brakeman
     command: bin/brakeman --quiet --no-pager --exit-on-warn --exit-on-error
