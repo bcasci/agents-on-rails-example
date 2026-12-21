@@ -35,6 +35,7 @@ bin/setup --skip-server    # install gems, turn on the git hooks, set up the dat
 - CI posts two statuses on a pull request: `ci` (every check) and `review` (every line of the acceptance checklist is ticked). Editing the description runs the count again. No agent reviews the code there yet, so your own review counts.
 - Before you push, review your own change against `REVIEW.md` and fix what blocks.
 - The git hooks in `.githooks/` run the commit and push steps of `config/harness.yml`. Never skip them: fix what they report. An agent hook refuses `--no-verify`, `git commit -n` and changes of `core.hooksPath`.
+- A weekly job lists slow tests and expired exceptions in one open issue, "Weekly cleanup". Fix the cause of a finding in its own pull request. Never skip or delete a test to clear one.
 - `config/harness.yml` holds the settings of these checks. Propose a change to it, such as a new check, in its own pull request; only the owner merges it.
 - Our own linter rules are in `lib/rubocop/cop/custom/` (Ruby) and `.herb/rules/` (ERB). When one refuses your code, read the standard its message names and change the code. Never switch a rule off with a `standard:disable`, `rubocop:disable` or `herb:disable` comment.
 - Never read, print or edit the Rails credentials or their keys (`config/master.key`, `RAILS_MASTER_KEY`, `credentials:show`). Ask the owner. An agent hook refuses these commands.

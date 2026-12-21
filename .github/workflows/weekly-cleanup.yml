@@ -1,0 +1,95 @@
+# .github/workflows/weekly-cleanup.yml: once a week, bin/weekly-cleanup measures the repo with plain code and
+# keeps what it finds in one GitHub issue. The job never fails because of a finding.
+#
+# The step where an agent turns a finding into a small pull request is commented out below, because it
+# needs a credential that this repo does not have.
+name: weekly-cleanup
+
+on:
+  schedule:
+    - cron: "0 7 * * 1" # Monday 07:00 UTC
+  workflow_dispatch: # a person can start it from the Actions tab
+  # It also runs when the job itself, a limit or an exception changes on main, so the result shows at once.
+  push:
+    branches: [main]
+    paths: [bin/weekly-cleanup, .github/workflows/weekly-cleanup.yml, config/harness.yml]
+
+# One run at a time, so two runs never open two issues.
+concurrency:
+  group: weekly-cleanup
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read # the agent step needs write, to push its branch
+      issues: write # the weekly issue
+      # pull-requests: write # for the agent step
+    steps:
+      # Image processing in the tests needs libvips, as in ci.yml.
+      - name: Install packages
+        run: sudo apt-get update && sudo apt-get install --no-install-recommends -y libvips
+
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false # keep the token out of files the agent can read
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          bundler-cache: true
+
+      - name: Prepare the test database
+        run: bin/rails db:test:prepare
+
+      # Step 1: measure with code, and write the findings to one issue.
+      - name: Measure
+        id: measure
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bin/weekly-cleanup --issue
+
+      # Step 2: an agent turns one finding into a small pull request. Turned off.
+      # Why: it needs a credential for a coding tool, stored as a secret of the repo, and each run costs
+      # money. To turn it on:
+      #   1. Add one secret under Settings > Secrets and variables > Actions: ANTHROPIC_API_KEY (an API key),
+      #      or CLAUDE_CODE_OAUTH_TOKEN (made with `claude setup-token`, for a Claude subscription).
+      #   2. Under Settings > Actions > General, allow GitHub Actions to create pull requests.
+      #   3. In `permissions` above, change contents to write, and turn on pull-requests: write.
+      #   4. Remove the first "# " from each line between "agent: start" and "agent: end".
+      # GitHub holds the workflows of a pull request that this token opens until a person approves them, so
+      # `ci` and `review` start only after that. A person merges these pull requests anyway.
+      #
+      # agent: start
+      # - name: Let an agent fix one finding
+      #   if: steps.measure.outputs.tripped == 'true'
+      #   env:
+      #     ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      #     # Or: CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+      #   run: |
+      #     npm install -g --silent @anthropic-ai/claude-code
+      #     claude -p "Read AGENTS.md and tmp/weekly-cleanup/findings.json. Choose the one finding that is safest to fix, and fix its cause with the smallest change. Never skip, retry or delete a test to make it pass. Run the tests of what you changed. Do not commit. End with one paragraph on what you changed and why." \
+      #       --allowedTools "Read,Grep,Glob,Edit,Write,Bash(bin/rails test:*)" > "$RUNNER_TEMP/summary.md"
+      #
+      # # Plain code decides whether the change may go out: never a rule file, a workflow or agent settings.
+      # - name: Open the pull request
+      #   if: steps.measure.outputs.tripped == 'true'
+      #   env:
+      #     GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      #   run: |
+      #     git add -A
+      #     git diff --cached --quiet && { echo "The agent changed nothing."; exit 0; }
+      #     forbidden=$(git diff --cached --name-only --no-renames | ruby -ryaml -rdate -e '
+      #       harness = YAML.safe_load(`git show HEAD:config/harness.yml`, permitted_classes: [Date])
+      #       patterns = harness.fetch("owner_files") + [".github/**/*", ".claude/**/*"]
+      #       flags = File::FNM_PATHNAME | File::FNM_EXTGLOB | File::FNM_DOTMATCH
+      #       $stdin.each_line(chomp: true) { |f| puts f if patterns.any? { |p| File.fnmatch?(p, f, flags) } }')
+      #     [ -z "$forbidden" ] || { echo "Not opened: the change touches $forbidden"; exit 0; }
+      #     branch="weekly-cleanup/$(date +%F)-$GITHUB_RUN_ID"
+      #     git switch -c "$branch"
+      #     git -c user.name="github-actions[bot]" -c user.email="github-actions[bot]@users.noreply.github.com" \
+      #       commit -m "Weekly cleanup: fix one finding"
+      #     gh auth setup-git
+      #     git push origin "$branch"
+      #     gh pr create --head "$branch" --title "Weekly cleanup: fix one finding" --body-file "$RUNNER_TEMP/summary.md"
+      # agent: end
