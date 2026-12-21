@@ -92,6 +92,19 @@ This repo has five, as ideas for yours. They are based on rules in Boswell, the 
 - The last two check ERB templates. They are rules for [Herb](https://herb-tools.dev), which loads every file in `.herb/rules/` by itself. Its settings are in [.herb.yml](.herb.yml).
 - Each rule has a test, in [test/lib/rubocop/](test/lib/rubocop/) or [test/herb/](test/herb/).
 
+### An approved exception
+
+Sometimes the code is right and the rule does not fit. The owner can then let one file break one rule until a
+date. This repo has one: [custom_herb_rules_test.rb](test/herb/custom_herb_rules_test.rb) skips its tests on a
+machine without Node, and `Custom/NoSleepOrSkipInTest` refuses `skip`. It takes two parts:
+
+- the comment `standard:disable` on that line, which StandardRB obeys;
+- an entry under `exceptions` in [config/harness.yml](config/harness.yml), with the reason and the end date. Only the owner merges it.
+
+`bin/check-exceptions`, a step of `bin/ci`, fails when the first has no second. To see it, change `until` to a
+past date and run `bin/check-exceptions`: it names the exception that ended. The same will happen in CI after
+the real date, until the owner renews the entry or someone removes the skip.
+
 ## Try a refused commit in a minute
 
 You need Ruby 3.3.14, Bundler, and Node (`npx` runs Herb).
