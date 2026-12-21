@@ -51,7 +51,7 @@ class CustomHerbRulesTest < Minitest::Test
   end
 
   # Someone without Node can still run the other tests. In config/harness.yml, `exceptions` approves this
-  # skip, and `bin/check-exceptions` fails once its end date has passed.
+  # skip.
   def setup
     skip "Install Node to run the tests of the Herb rules" unless NODE # standard:disable Custom/NoSleepOrSkipInTest
   end

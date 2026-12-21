@@ -119,7 +119,7 @@ end
 def load_steps(dir, mode)
   path = File.join(dir, "config/harness.yml")
   usage(MISSING_LIST.fetch(mode)) unless File.exist?(path)
-  # The other sections hold dates (an exception's `until`), so YAML may read a Date.
+  # Another section may hold a date, so YAML may read a Date.
   harness = YAML.safe_load_file(path, permitted_classes: [Date])
   steps = harness["checks"] if harness.is_a?(Hash)
   usage("config/harness.yml needs a `checks` section: a list of steps") unless steps.is_a?(Array)
