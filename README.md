@@ -41,6 +41,7 @@ The blueprint leaves these choices to you. This example made them:
 - `.githooks/pre-commit` and `.githooks/pre-push`: git hooks that call `bin/checks`. `bin/setup` turns them on.
 - `config/ci.rb`: Rails' own `bin/ci` reads the `ci` steps of that list. `.github/workflows/ci.yml` runs `bin/ci` on every pull request and every push to `main`.
 - `.claude/settings.json` and `.claude/hooks/pre-bash-guard.rb`: an agent hook that refuses shell commands that skip the git hooks (such as `git commit --no-verify`) or read the Rails credentials.
+- `.claude/agents/coder.md`: a separate agent for one task. In a change with several tasks, the main agent starts one for each. It writes the code and tests of that task only, commits, and returns a short report. It never pushes or merges.
 - `test/support/repeated_query_check.rb`: fails every test in which one query runs once per row of a list. To see it, remove `includes(:orders)` from `app/controllers/customers_controller.rb` and run `bin/rails test test/controllers`.
 - `.claude/hooks/pre-edit-acceptance-checklist.rb`: an agent hook that refuses a file edit on a branch until its acceptance checklist, `tmp/changes/<branch>/checklist.md`, has a line.
 - `.claude/hooks/stop-until-done.rb`: an agent hook that runs when the agent tries to finish. Its method `done?` is a stub that always lets the agent stop. Real checks are in it as commented code; uncomment them, or write yours, and it sends the agent back while its work is unfinished.
