@@ -1,0 +1,18 @@
+# .herb.yml: the settings of Herb, the linter for ERB templates (https://herb-tools.dev/configuration).
+# Herb also loads every rule in .herb/rules/ by itself, with no line here.
+#
+# To add a rule: write it in .herb/rules/ with a test in test/herb/. To limit where a rule applies, add
+# it here under linter, rules. For example:
+#
+#   linter:
+#     rules:
+#       custom-no-literal-text:
+#         exclude:
+#           - "app/views/admin/**/*"
+
+version: 0.11.3 # the version that config/harness.yml runs
+framework: actionview
+
+files:
+  exclude:
+    - "public/**/*" # Rails' own error pages

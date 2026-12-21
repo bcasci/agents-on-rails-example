@@ -13,6 +13,9 @@ A starting point for the owner to change: the Rails defaults this app uses, writ
 3. Run the tests with `bin/rails test` (one file: `bin/rails test test/models/x_test.rb`). Read the exit code; never pipe the output.
 4. Test each rule once, in the lowest tier that can see it. Two tests that prove the same outcome are one too many.
 5. An agent hook or a script in `bin/` has its own test under `test/` (for example `test/hooks/`), so `bin/ci` fails when it breaks.
+6. A test never calls `sleep`. A sleep makes the suite slow, and the test still fails on a slow day. Wait for the result itself, such as `assert_text "Saved", wait: 5`, or move the clock with `travel`. The custom linter rule `Custom/NoSleepOrSkipInTest` refuses it.
+7. A test is never skipped. A skipped test proves nothing, and nobody turns it back on. Fix the test or the code it tests; if the behavior is gone, delete the test. The same linter rule refuses `skip`.
+8. A custom linter rule has a test: a Ruby rule in `test/lib/rubocop/cop/custom/`, an ERB rule in `test/herb/`. The test gives it code it must refuse and code it must accept.
 
 ## Decision points
 

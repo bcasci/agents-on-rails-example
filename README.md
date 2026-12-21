@@ -34,12 +34,29 @@ The blueprint leaves these choices to you. This example made them:
 - `.githooks/pre-commit` and `.githooks/pre-push`: git hooks that call `bin/checks`. `bin/setup` turns them on.
 - `config/ci.rb`: Rails' own `bin/ci` reads the `ci` steps of that list. `.github/workflows/ci.yml` runs `bin/ci` on every pull request and every push to `main`.
 - `.claude/settings.json` and `.claude/hooks/pre-bash-guard.rb`: an agent hook that refuses shell commands that skip the git hooks (such as `git commit --no-verify`) or read the Rails credentials.
-- `CLAUDE.md` and `AGENTS.md`: the instructions the agent reads first. `docs/standards/`: the first two standards.
+- `CLAUDE.md` and `AGENTS.md`: the instructions the agent reads first. `docs/standards/`: the standards it opens for the kind of change it makes.
 - `VERSION` and `CHANGELOG.md`: the current version and what each version holds. When `VERSION` changes on `main`, `.github/workflows/release.yml` creates the tag and the GitHub release.
+
+## Our own linter rules
+
+A linter rule can refuse the mistakes your team cares about, with a message that tells the agent the fix.
+This repo has five, as ideas for yours. They are based on rules in Boswell, the app the blueprint comes from.
+
+| Rule | It refuses | Its reason |
+| --- | --- | --- |
+| [Custom/NoValidateFalse](lib/rubocop/cop/custom/no_validate_false.rb) | `save(validate: false)` | [models.md](docs/standards/models.md) |
+| [Custom/NoDataChangeInMigration](lib/rubocop/cop/custom/no_data_change_in_migration.rb) | writing rows in a migration | [migrations.md](docs/standards/migrations.md) |
+| [Custom/NoSleepOrSkipInTest](lib/rubocop/cop/custom/no_sleep_or_skip_in_test.rb) | `sleep` and `skip` in a test | [testing.md](docs/standards/testing.md) |
+| [custom-no-literal-text](.herb/rules/custom-no-literal-text.mjs) | text typed into a view | [views.md](docs/standards/views.md) |
+| [custom-no-conditional-in-output-tag](.herb/rules/custom-no-conditional-in-output-tag.mjs) | `if`, `unless` or `case` in `<%= %>` | [views.md](docs/standards/views.md) |
+
+- The first three check Ruby. StandardRB runs on RuboCop, so they are RuboCop rules ("cops"). `.standard.yml` loads [.rubocop_custom.yml](.rubocop_custom.yml), which lists them and says where each applies.
+- The last two check ERB templates. They are rules for [Herb](https://herb-tools.dev), which loads every file in `.herb/rules/` by itself. Its settings are in [.herb.yml](.herb.yml).
+- Each rule has a test, in [test/lib/rubocop/](test/lib/rubocop/) or [test/herb/](test/herb/).
 
 ## Try a refused commit in a minute
 
-You need Ruby 3.3.14 and Bundler.
+You need Ruby 3.3.14, Bundler, and Node (`npx` runs Herb).
 
 ```bash
 git clone https://github.com/bcasci/agents-on-rails-example.git
