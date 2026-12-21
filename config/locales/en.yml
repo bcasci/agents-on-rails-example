@@ -28,4 +28,9 @@
 #       enabled: "ON"
 
 en:
-  hello: "Hello world"
+  customers:
+    index:
+      last_order: Last order
+      name: Name
+      no_orders: No orders yet
+      title: Customers

@@ -6,6 +6,7 @@ A pull request adds its entry under Unreleased.
 
 ## [Unreleased]
 
+- One small feature, so that the examples have code to act on: a page that lists customers, each with the date of its last order, or "No orders yet". It has two models, `Customer` and `Order`, one controller, one page, and tests.
 - Three custom Ruby linter rules, run by StandardRB: no `save(validate: false)`, no data change in a migration, and no `sleep` or `skip` in a test. Each has a test, and a message that names the fix and the standard behind it.
 - Two custom ERB linter rules, for Herb: no text typed into a view, and no `if`, `unless` or `case` in an output tag. They are tested the same way.
 - Three new standards explain the rules: `models.md`, `migrations.md` and `views.md`. `testing.md` has three new rules.
