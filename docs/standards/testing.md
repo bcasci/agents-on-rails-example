@@ -16,6 +16,8 @@ A starting point for the owner to change: the Rails defaults this app uses, writ
 6. A test never calls `sleep`. A sleep makes the suite slow, and the test still fails on a slow day. Wait for the result itself, such as `assert_text "Saved", wait: 5`, or move the clock with `travel`. The custom linter rule `Custom/NoSleepOrSkipInTest` refuses it.
 7. A test is never skipped. A skipped test proves nothing, and nobody turns it back on. Fix the test or the code it tests; if the behavior is gone, delete the test. The same linter rule refuses `skip`.
 8. A custom linter rule has a test: a Ruby rule in `test/lib/rubocop/cop/custom/`, an ERB rule in `test/herb/`. The test gives it code it must refuse and code it must accept.
+9. A test fails when one query runs once per row of a list. `test/support/repeated_query_check.rb` checks this in every test. Load the data in one query, as the failure suggests, usually with `includes`. Never pause the check or remove it from a test.
+10. The test of a page that lists records has at least two of them, each with its related records. With one, no query repeats, and rule 9 finds nothing.
 
 ## Decision points
 

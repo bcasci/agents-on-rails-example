@@ -28,6 +28,7 @@ The blueprint leaves these choices to you. This example made them:
 | --- | --- |
 | Style checker | StandardRB, with standard-rails |
 | Tests | Minitest with fixtures |
+| Check for repeated queries | Prosopite, in every test |
 | Security scan of the code | Brakeman |
 | Security scan of the gems | bundler-audit |
 | AI coding agent | Claude Code |
@@ -40,6 +41,7 @@ The blueprint leaves these choices to you. This example made them:
 - `.githooks/pre-commit` and `.githooks/pre-push`: git hooks that call `bin/checks`. `bin/setup` turns them on.
 - `config/ci.rb`: Rails' own `bin/ci` reads the `ci` steps of that list. `.github/workflows/ci.yml` runs `bin/ci` on every pull request and every push to `main`.
 - `.claude/settings.json` and `.claude/hooks/pre-bash-guard.rb`: an agent hook that refuses shell commands that skip the git hooks (such as `git commit --no-verify`) or read the Rails credentials.
+- `test/support/repeated_query_check.rb`: fails every test in which one query runs once per row of a list. To see it, remove `includes(:orders)` from `app/controllers/customers_controller.rb` and run `bin/rails test test/controllers`.
 - `CLAUDE.md` and `AGENTS.md`: the instructions the agent reads first. `docs/standards/`: the standards it opens for the kind of change it makes.
 - `VERSION` and `CHANGELOG.md`: the current version and what each version holds. When `VERSION` changes on `main`, `.github/workflows/release.yml` creates the tag and the GitHub release.
 
