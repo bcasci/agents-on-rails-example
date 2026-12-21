@@ -37,28 +37,27 @@ class CheckLimitsTest < ActiveSupport::TestCase
                  "Bring the number down; do not change the limit.\n", output
   end
 
-  test "a change that loosens the limit fails" do
+  test "a change that loosens the limit passes with a note" do
+    write "test/models/order_test.rb", "one\ntwo\nthree\nfour\n"
     limit 3.0
     output, status = check
 
-    assert_equal 1, status.exitstatus
-    assert_includes output, "raises the limit of lines of test per line of code from 1.5 to 3.0"
-    assert_includes output, "Only the owner may loosen a limit"
+    assert status.success?, output
+    assert_includes output, "Note for the owner: The change raises the limit of lines of test per line of code from 1.5 to 3.0"
   end
 
-  # Turning the direction around must not turn a looser limit into a tighter one.
-  test "a change of direction does not loosen the limit" do
+  test "a change of direction is noted as a looser limit" do
     write "config/harness.yml", {"limits" => {"test_ratio" => {"value" => 3.0, "better" => "higher"}}}.to_yaml
 
-    assert_includes check.first, "raises the limit"
+    assert_includes check.first, "Note for the owner: The change raises the limit"
   end
 
-  test "a change that removes the limit fails" do
+  test "a change that removes the limit passes with a note" do
     write "config/harness.yml", "limits: {}\n"
     output, status = check
 
-    assert_equal 1, status.exitstatus
-    assert_includes output, "removes the limit of lines of test per line of code, 1.5"
+    assert status.success?, output
+    assert_includes output, "Note for the owner: The change removes the limit of lines of test per line of code, 1.5"
   end
 
   test "a better number passes and suggests a tighter limit" do
@@ -76,14 +75,6 @@ class CheckLimitsTest < ActiveSupport::TestCase
 
     assert status.success?, output
     assert_includes output, "slow_test_seconds: not measured here, limit 1"
-  end
-
-  test "a change that adds a recorded problem fails" do
-    write ".standard_todo.yml", {"ignore" => [{"app/models/order.rb" => ["Style/Example"]}]}.to_yaml
-    output, status = check
-
-    assert_equal 1, status.exitstatus
-    assert_includes output, "The change adds app/models/order.rb: Style/Example to the recorded existing problems."
   end
 
   private

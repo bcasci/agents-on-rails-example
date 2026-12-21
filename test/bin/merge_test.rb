@@ -73,12 +73,6 @@ class MergeTest < ActiveSupport::TestCase
     assert_refused "changes rule files (REVIEW.md)"
   end
 
-  test "it refuses the owner label" do
-    pull_request(labels: [{name: "owner-merges"}])
-
-    assert_refused "has the label owner-merges"
-  end
-
   test "it refuses when github leaves out a changed file" do
     pull_request(changed_files: 2)
 

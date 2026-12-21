@@ -37,7 +37,7 @@ module Custom
 
       private
 
-      # Override this to add a rule that comes from an option (see LinterRuleGenerator).
+      # Override this to add rules (see ModelGenerator).
       def rules = self.class.rules
 
       def verify_rules

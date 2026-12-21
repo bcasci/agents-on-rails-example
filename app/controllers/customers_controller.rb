@@ -1,5 +1,5 @@
 class CustomersController < ApplicationController
   def index
-    @customers = Customer.includes(:orders).order(:name)
+    @customers = Customer.by_name_with_orders
   end
 end

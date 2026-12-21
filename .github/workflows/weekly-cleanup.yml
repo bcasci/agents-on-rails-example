@@ -9,10 +9,6 @@ on:
   schedule:
     - cron: "0 7 * * 1" # Monday 07:00 UTC
   workflow_dispatch: # a person can start it from the Actions tab
-  # It also runs when the job itself, a limit or an exception changes on main, so the result shows at once.
-  push:
-    branches: [main]
-    paths: [bin/weekly-cleanup, .github/workflows/weekly-cleanup.yml, config/harness.yml]
 
 # One run at a time, so two runs never open two issues.
 concurrency:

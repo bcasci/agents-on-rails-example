@@ -1,3 +1,0 @@
-# TODO(generator): say in one sentence what this class decides or works out.
-class <%= class_name %>
-end

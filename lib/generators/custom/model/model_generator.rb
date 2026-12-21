@@ -7,17 +7,11 @@ module Custom
     #
     # Makes the model, with the rules it must follow and a marked blank for each decision, its test file,
     # and its migration. Rails' own generator makes the migration.
-    #
-    # bin/rails generate custom:model OrderTotal --plain
-    #
-    # Makes a plain Ruby class in app/models/, for a rule that has no table of its own, and its test file.
     class ModelGenerator < Base
       source_root File.expand_path("templates", __dir__)
       desc "Makes a model with its rules and marked blanks, its test file and its migration"
 
       argument :attributes, type: :array, default: [], banner: "field:type field:type"
-
-      class_option :plain, type: :boolean, default: false, desc: "A plain Ruby class, with no table"
 
       rule "docs/standards/models.md#associations"
       rule "docs/standards/models.md#validations"
@@ -32,16 +26,14 @@ module Custom
       check_class_collision # Rails' own check that no other class has this name
 
       def create_test_file
-        invoke TestFileGenerator, [name], type: options[:plain] ? "plain" : "model"
+        invoke TestFileGenerator, [name]
       end
 
       def create_model
-        template options[:plain] ? "plain_class.rb.tt" : "model.rb.tt", model_path
+        template "model.rb.tt", model_path
       end
 
       def create_migration
-        return if options[:plain]
-
         invoke "active_record:migration", ["create_#{plural_file_name}", *attributes.map(&:to_s)], timestamps: true
       end
 

@@ -41,16 +41,15 @@ The blueprint leaves these choices to you. This example made them:
 - `.githooks/pre-commit` and `.githooks/pre-push`: git hooks that call `bin/checks`. `bin/setup` turns them on.
 - `config/ci.rb`: Rails' own `bin/ci` reads the `ci` steps of that list. `.github/workflows/ci.yml` runs `bin/ci` on every pull request and every push to `main`.
 - `.claude/settings.json` and `.claude/hooks/pre-bash-guard.rb`: an agent hook that refuses shell commands that skip the git hooks (such as `git commit --no-verify`) or read the Rails credentials.
-- `.claude/agents/coder.md`: a separate agent for one task. In a change with several tasks, the main agent starts one for each. It writes the code and tests of that task only, commits, and returns a short report. It never pushes or merges.
-- `test/support/repeated_query_check.rb`: fails every test in which one query runs once per row of a list. To see it, remove `includes(:orders)` from `app/controllers/customers_controller.rb` and run `bin/rails test test/controllers`.
+- `test/support/repeated_query_check.rb`: fails every test in which one query runs once per row of a list. To see it, remove `includes(:orders).` from `app/models/customer.rb` and run `bin/rails test test/controllers`.
 - `.claude/hooks/pre-edit-acceptance-checklist.rb`: an agent hook that refuses a file edit on a branch until its acceptance checklist, `tmp/changes/<branch>/checklist.md`, has a line.
 - `.claude/hooks/stop-until-done.rb`: an agent hook that runs when the agent tries to finish. Its method `done?` is a stub that always lets the agent stop. Real checks are in it as commented code; uncomment them, or write yours, and it sends the agent back while its work is unfinished.
 - `CLAUDE.md` and `AGENTS.md`: the instructions the agent reads first. `docs/standards/`: the standards it opens for the kind of change it makes.
 - `.github/pull_request_template.md`: the text every pull request starts from. It holds the acceptance checklist, and `.github/review/count-checklist` says whether every line of it is ticked.
 - `.github/workflows/review.yml`: runs that script on every pull request and posts the result as the status `review`, beside `ci`. The step where a second agent reviews the code is in the file, commented out, because it needs a credential. Until someone turns it on, the status says that no agent reviewed the code.
-- `bin/weekly-cleanup`: looks for tests slower than the limit in `config/harness.yml` and leaves out the approved exceptions. `.github/workflows/weekly-cleanup.yml` runs it every Monday and keeps what it finds in one GitHub issue, which it closes when nothing is left. The step where an agent opens a small pull request is in the workflow, commented out, because it needs a credential.
+- `bin/weekly-cleanup`: looks for tests slower than the limit `slow_test_seconds` in `config/harness.yml` (10 seconds here), and leaves out the approved exceptions. `.github/workflows/weekly-cleanup.yml` runs it every Monday and keeps what it finds in one GitHub issue, which it closes when nothing is left. The step where an agent opens a small pull request is in the workflow, commented out, because it needs a credential.
 - `bin/merge`: merges a pull request only when `ci` and `review` both pass on its latest commit, its checklist is finished, it holds the latest `main`, and it changes no file listed under `owner_files` in `config/harness.yml`. A marked place takes your own conditions.
-- `bin/check-limits`: fails when a number is past its limit in `config/harness.yml`, or when a change loosens a limit. Here the number is lines of test per line of code.
+- `bin/check-limits`: fails when a number is past its limit in `config/harness.yml`, and prints a note when a change loosens a limit. Here the number is lines of test per line of code, and its limit is 1.65. Past it, clean up the tests.
 - `REVIEW.md`: which problems block a merge, for the agent that reviews a change.
 - `VERSION` and `CHANGELOG.md`: the current version and what each version holds. When `VERSION` changes on `main`, `.github/workflows/release.yml` creates the tag and the GitHub release.
 
@@ -61,13 +60,12 @@ The blueprint leaves these choices to you. This example made them:
 
 ## Our own generators
 
-A generator can give the agent a file that already follows your rules. This repo has three, in
+A generator can give the agent a file that already follows your rules. This repo has two, in
 [lib/generators/custom/](lib/generators/custom/):
 
 ```bash
 bin/rails generate custom:model Invoice customer:references total_cents:integer
-bin/rails generate custom:test_file Customers --type=controller
-bin/rails generate custom:linter_rule NoDefaultScope --rule='docs/standards/models.md#scopes'
+bin/rails generate custom:test_file Invoice
 ```
 
 - Each file they make cites the rules it must follow, such as `# Rule: docs/standards/models.md#scopes`, and marks each decision that the agent must still make with `TODO(generator):`.
@@ -79,17 +77,19 @@ bin/rails generate custom:linter_rule NoDefaultScope --rule='docs/standards/mode
 ## Our own linter rules
 
 A linter rule can refuse the mistakes your team cares about, with a message that tells the agent the fix.
-This repo has five, as ideas for yours. They are based on rules in Boswell, the app the blueprint comes from.
+This repo has six, as ideas for yours. Five are based on rules in Boswell, the app the blueprint comes from. The
+sixth, `Custom/NoDefaultScope`, reuses a ready-made rule of RuboCop.
 
 | Rule | It refuses | Its reason |
 | --- | --- | --- |
 | [Custom/NoValidateFalse](lib/rubocop/cop/custom/no_validate_false.rb) | `save(validate: false)` | [models.md](docs/standards/models.md) |
+| [Custom/NoDefaultScope](lib/rubocop/cop/custom/no_default_scope.rb) | `default_scope` in a model | in the rule's message; no standard repeats it |
 | [Custom/NoDataChangeInMigration](lib/rubocop/cop/custom/no_data_change_in_migration.rb) | writing rows in a migration | [migrations.md](docs/standards/migrations.md) |
 | [Custom/NoSleepOrSkipInTest](lib/rubocop/cop/custom/no_sleep_or_skip_in_test.rb) | `sleep` and `skip` in a test | [testing.md](docs/standards/testing.md) |
 | [custom-no-literal-text](.herb/rules/custom-no-literal-text.mjs) | text typed into a view | [views.md](docs/standards/views.md) |
 | [custom-no-conditional-in-output-tag](.herb/rules/custom-no-conditional-in-output-tag.mjs) | `if`, `unless` or `case` in `<%= %>` | [views.md](docs/standards/views.md) |
 
-- The first three check Ruby. StandardRB runs on RuboCop, so they are RuboCop rules ("cops"). `.standard.yml` loads [.rubocop_custom.yml](.rubocop_custom.yml), which lists them and says where each applies.
+- The first four check Ruby. StandardRB runs on RuboCop, so they are RuboCop rules ("cops"). `.standard.yml` loads [.rubocop_custom.yml](.rubocop_custom.yml), which lists them and says where each applies.
 - The last two check ERB templates. They are rules for [Herb](https://herb-tools.dev), which loads every file in `.herb/rules/` by itself. Its settings are in [.herb.yml](.herb.yml).
 - Each rule has a test, in [test/lib/rubocop/](test/lib/rubocop/) or [test/herb/](test/herb/).
 
