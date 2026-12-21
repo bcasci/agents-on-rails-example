@@ -1,0 +1,78 @@
+#!/usr/bin/env bash
+# bin/merge: merges one pull request only when the merge rules hold, for every caller.
+# Agents and people merge through this script, so no one has to remember the rules.
+#
+# Run:  bin/merge <pull request number> <latest commit sha>
+# It needs the GitHub command line tool (gh), signed in, and jq.
+# It refuses, with the reason, when:
+#   - the commit is not the latest one of an open pull request;
+#   - a required status is not a pass on that commit (pending, failure, error and missing all refuse);
+#   - the acceptance checklist in the description is not finished (the same count the review runs);
+#     a pull request from Dependabot has no checklist, so there the `review` status alone decides;
+#   - the pull request changes a rule file, or carries the owner-merges label (only the owner merges it);
+#     the rule files are the `owner_files` patterns of config/harness.yml, read from the base branch;
+#   - the branch is behind its base (the checks ran against an older base);
+#   - one of your own conditions does not hold (step 5);
+# and then asks GitHub to merge that exact commit, which GitHub refuses if a newer commit arrived.
+# It never deploys.
+set -euo pipefail
+
+REPO="${REPO:-bcasci/agents-on-rails-example}"
+# The statuses that .github/workflows/ci.yml and review.yml post.
+REQUIRED_STATUSES=(ci review)
+OWNER_LABEL=owner-merges
+
+[ $# -eq 2 ] && [[ "$2" =~ ^[0-9a-f]{40}$ ]] || { echo "usage: bin/merge <pull request number> <40-character sha of its latest commit>" >&2; exit 2; }
+pr=$1 sha=$2
+refuse() { echo "merge refused: $1" >&2; exit 1; }
+
+info=$(gh api "repos/$REPO/pulls/$pr")
+[ "$(jq -r .state <<<"$info")" = open ] || refuse "pull request $pr is not open."
+latest=$(jq -r .head.sha <<<"$info")
+[ "$latest" = "$sha" ] || refuse "${sha:0:8} is not the latest commit of pull request $pr; ${latest:0:8} is. Read its statuses, then merge that one."
+
+# 1. Every required status passes on this commit, read now.
+statuses=$(gh api "repos/$REPO/commits/$sha/status" --jq '[.statuses[] | {(.context): .state}] | add // {}')
+failed=""
+for name in "${REQUIRED_STATUSES[@]}"; do
+  state=$(jq -r --arg n "$name" '.[$n] // "missing"' <<<"$statuses")
+  [ "$state" = success ] || failed+="status $name is $state on ${sha:0:8}. "
+done
+[ -z "$failed" ] || refuse "${failed}Merge once every required status passes."
+
+# 2. The acceptance checklist is finished: the count the review status runs.
+if [ "$(jq -r .user.login <<<"$info")" != "dependabot[bot]" ]; then
+  count=$(jq -r '.body // ""' <<<"$info" | "$(git rev-parse --show-toplevel)/.github/review/count-checklist" -) ||
+    refuse "the acceptance checklist is not finished: $count"
+fi
+
+# 3. Rule files belong to the owner. The patterns come from the base branch, so a pull request cannot
+#    shorten the list that judges it.
+base=$(jq -r .base.ref <<<"$info")
+git fetch -q origin "$base" || refuse "cannot fetch $base to read its config/harness.yml."
+harness=$(git show FETCH_HEAD:config/harness.yml) || refuse "$base has no config/harness.yml, so the rule files are unknown."
+jq -e --arg l "$OWNER_LABEL" '[.labels[].name] | index($l)' <<<"$info" >/dev/null &&
+  refuse "the pull request has the label $OWNER_LABEL. Only the owner merges it."
+files=$(gh api --paginate "repos/$REPO/pulls/$pr/files?per_page=100" --jq '.[] | .filename, (.previous_filename // empty)')
+listed=$(gh api --paginate "repos/$REPO/pulls/$pr/files?per_page=100" --jq '.[].filename' | wc -l)
+[ "$listed" -ge "$(jq -r .changed_files <<<"$info")" ] || refuse "GitHub did not list every changed file. Merge it by hand."
+owned=$(HARNESS="$harness" ruby -ryaml -rdate -e '
+  patterns = YAML.safe_load(ENV.fetch("HARNESS"), permitted_classes: [Date]).fetch("owner_files")
+  flags = File::FNM_PATHNAME | File::FNM_EXTGLOB | File::FNM_DOTMATCH
+  $stdin.each_line(chomp: true) { |f| puts f if patterns.any? { |p| File.fnmatch?(p, f, flags) } }' <<<"$files") ||
+  refuse "the owner_files list in config/harness.yml on $base cannot be read."
+[ -z "$owned" ] || refuse "the pull request changes rule files ($(paste -sd ' ' <<<"$owned")). Only the owner merges it; add the label $OWNER_LABEL."
+
+# 4. The branch holds the latest base.
+behind=$(gh api "repos/$REPO/compare/$base...$sha" --jq .behind_by)
+[ "$behind" = 0 ] || refuse "the branch is $behind commits behind $base. Merge $base into it, push, and wait for the statuses."
+
+# 5. YOUR OWN CONDITIONS. This is where you add what your repo needs before a merge. Call refuse with
+#    what is wrong and what to do about it. $info holds the pull request and $files its changed files.
+#    For example, a change to the database must not merge late on a Friday, when nobody watches the deploy:
+# if grep -q '^db/migrate/' <<<"$files" && [ "$(date +%u)" = 5 ] && [ "$(date +%H)" -ge 15 ]; then
+#   refuse "the pull request has a migration, and it is Friday afternoon. Merge it on Monday."
+# fi
+
+# 6. Merge exactly this commit. Deploying is a separate command.
+gh api -X PUT "repos/$REPO/pulls/$pr/merge" -f merge_method=squash -f sha="$sha" --jq .sha

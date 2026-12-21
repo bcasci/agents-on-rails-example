@@ -9,6 +9,8 @@ A pull request adds its entry under Unreleased.
 - A skill, `add-a-model`, in `.claude/skills/`: the steps for a new model, from the generator to a proven test, and how to tell it worked.
 - `app/models/AGENTS.md`, a short checklist for a change to a model that points to the models standard. `CLAUDE.md` beside it is a link to it, so Claude Code loads it when it works on a file in that folder.
 - `config/harness.yml` has a `generators` section, so a new model or test file must come from its generator. A new `generator-todos` step runs at commit and in CI, and fails while a decision that a generator marked is still open.
+- `bin/merge`, the script an agent merges through. It refuses while a status has not passed, and it leaves a change to a rule file to the owner.
+- `bin/check-limits`, a check for a number that may only improve: lines of test per line of code.
 - A second status on every pull request, `review`. It passes when every line of the acceptance checklist is ticked, and its text says that no agent reviewed the code. The step that runs a reviewing agent is in the workflow, commented out, because it needs a credential.
 - A weekly job, `bin/weekly-cleanup`, that looks for slow tests and for approved exceptions past their end date, and keeps them in one GitHub issue.
 - A pull request template that holds the acceptance checklist, a script that says whether every line of it is ticked, and `REVIEW.md`, which says which problems block a merge.
