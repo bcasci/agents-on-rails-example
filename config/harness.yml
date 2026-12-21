@@ -92,7 +92,7 @@ checks:
     command: bin/check-exceptions
     when: [ci]
 
-  # Fails when a number is past its limit: the `limits` section below. None is set yet.
+  # Fails when a number is past its limit: the `limits` section below.
   - name: limits
     command: bin/check-limits
     when: [ci]
@@ -125,18 +125,23 @@ exceptions:
       step fails.
 
 # --- limits ---------------------------------------------------------------------------------------
-# Numbers that may only improve. None is set in this example. In your own repo, start at today's number, or a
-# little above it. An agent may propose a tighter limit when the number got better; only the owner loosens one.
+# Numbers that may only improve. An agent may propose a tighter limit when the number got better; only the
+# owner loosens one.
 #   value:  the limit.
 #   better: lower or higher: the direction the number may move in.
-# For example:
-#   test_ratio:           # lines of test per line of Ruby, measured by the limits step (bin/check-limits)
-#     value: <number>
-#     better: lower
-#   slow_test_seconds:    # the seconds one test may take, measured once a week (bin/weekly-cleanup)
-#     value: <number>
-#     better: lower
-limits: {}
+
+limits:
+  # Lines of test per line of Ruby, measured by the limits step (bin/check-limits). Past it, clean up the
+  # tests: look first for tests that prove the same thing twice.
+  test_ratio:
+    value: 1.65
+    better: lower
+
+  # The seconds one test may take, measured once a week (bin/weekly-cleanup). A slower test is listed in an
+  # issue, for someone to look at. It never fails CI.
+  slow_test_seconds:
+    value: 10.0
+    better: lower
 
 # --- owner_files ----------------------------------------------------------------------------------
 # The rule files: the files a change could loosen the rules through. bin/merge refuses a pull request that

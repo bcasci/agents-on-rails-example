@@ -21,6 +21,8 @@ Finding = Struct.new(:check, :subject, :detail)
 
 class WeeklyCleanup
   TEST_COMMAND = %w[bin/rails test --verbose].freeze
+  # The seconds one test may take. limits.slow_test_seconds in config/harness.yml replaces it.
+  SLOW_TEST_SECONDS = 1.0
   # A line of the verbose test run: "OrderTest#test_is_paid = 0.01 s = ."
   TEST_LINE = /^(\S+#.+) = (\d+\.\d+) s = \S+$/
 
@@ -43,15 +45,8 @@ class WeeklyCleanup
 
   private
 
-  # The limit is the seconds one test may take: slow_test_seconds in the limits section of config/harness.yml.
-  # Without one there is nothing to compare with, so the tests are not run.
   def slow_tests
-    limit = @limits.dig("slow_test_seconds", "value")
-    if limit.nil?
-      puts "No limit named slow_test_seconds in config/harness.yml, so slow tests are not looked for."
-      return []
-    end
-
+    limit = @limits.dig("slow_test_seconds", "value") || SLOW_TEST_SECONDS
     output, = Open3.capture2e(*TEST_COMMAND)
     times = output.scan(TEST_LINE).map { |name, seconds| [name, seconds.to_f] }
     # A failed test is for CI to report. A run that timed no test at all means that nothing was measured.

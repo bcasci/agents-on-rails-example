@@ -10,12 +10,12 @@ A pull request adds its entry under Unreleased.
 - `app/models/AGENTS.md`, a short checklist for a change to a model that points to the models standard. `CLAUDE.md` beside it is a link to it, so Claude Code loads it when it works on a file in that folder.
 - Approved exceptions: `config/harness.yml` has an `exceptions` section with one real entry, which lets one test file break the rule against `skip`. The new step `exceptions` runs `bin/check-exceptions` in CI. It fails when a comment turns off one of our linter rules with no entry.
 - `bin/rails test` skips the tests of the Herb rules on a machine without Node, instead of failing. CI has Node and runs them.
-- `config/harness.yml` now also has a place for limits, with none set, and a list of files that only the owner may merge a change to. The entries of that list are commented out in this example, so agents can keep it current. `AGENTS.md` tells the agent to merge only through `bin/merge`.
+- `config/harness.yml` now also holds the limits and a list of files that only the owner may merge a change to. The entries of that list are commented out in this example, so agents can keep it current. `AGENTS.md` tells the agent to merge only through `bin/merge`.
 - `config/harness.yml` has a `generators` section, so a new model or test file must come from its generator. A new `generator-todos` step runs at commit and in CI, and fails while a decision that a generator marked is still open.
 - `bin/merge`, the script an agent merges through. It refuses while a status has not passed, and it leaves a change to a rule file to the owner.
-- `bin/check-limits`, a check for a number that may only improve, such as lines of test per line of code. It does nothing until you set a limit.
+- `bin/check-limits`, a check for a number that may only improve, here lines of test per line of code, with a limit of 1.65.
 - A second status on every pull request, `review`. It passes when every line of the acceptance checklist is ticked, and its text says that no agent reviewed the code. The step that runs a reviewing agent is in the workflow, commented out, because it needs a credential.
-- A weekly job, `bin/weekly-cleanup`, that looks for slow tests once you set a limit, and keeps them in one GitHub issue.
+- A weekly job, `bin/weekly-cleanup`, that looks for tests slower than 10 seconds, and keeps them in one GitHub issue.
 - A pull request template that holds the acceptance checklist, a script that says whether every line of it is ticked, and `REVIEW.md`, which says which problems block a merge.
 - An agent hook refuses a file edit on a branch until the acceptance checklist of the change has a line, and names the file to write it in.
 - An agent hook runs when the agent tries to finish. Its `done?` method is a stub that lets the agent stop, with real checks beside it as commented code.
