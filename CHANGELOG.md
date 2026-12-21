@@ -6,6 +6,8 @@ A pull request adds its entry under Unreleased.
 
 ## [Unreleased]
 
+- A skill, `add-a-model`, in `.claude/skills/`: the steps for a new model, from the generator to a proven test, and how to tell it worked.
+- `app/models/AGENTS.md`, a short checklist for a change to a model that points to the models standard. `CLAUDE.md` beside it is a link to it, so Claude Code loads it when it works on a file in that folder.
 - A pull request template that holds the acceptance checklist, a script that says whether every line of it is ticked, and `REVIEW.md`, which says which problems block a merge.
 - An agent hook refuses a file edit on a branch until the acceptance checklist of the change has a line, and names the file to write it in.
 - An agent hook runs when the agent tries to finish. Its `done?` method is a stub that lets the agent stop, with real checks beside it as commented code.
