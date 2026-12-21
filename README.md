@@ -35,7 +35,7 @@ The blueprint leaves these choices to you. This app made them:
 
 ## Try a refused commit in a minute
 
-You need Ruby 3.3.6 and Bundler.
+You need Ruby 3.3.14 and Bundler.
 
 ```bash
 git clone https://github.com/bcasci/agents-on-rails-example.git
@@ -50,16 +50,18 @@ The commit hook runs the `standardrb` step on the staged file, finds the style p
 the commit. Its findings are in `tmp/checks/standardrb.json`. Run `bin/standardrb --fix`, stage the
 file again, and the commit goes through. Remove the file when you are done.
 
-## Why bin/ci is red
+## Two security findings from rails new, fixed
 
-`bin/ci` fails on purpose. A fresh `rails new` app already has two Critical findings, and this
-repository leaves them for the owner to decide:
+A fresh `rails new` app (Rails 8.1 on Ruby 3.3.6) failed `bin/ci` with two Critical findings. Both were
+fixed by upgrading, not by adding them to an ignore list:
 
-- Brakeman reports that Ruby 3.3.6 has a critical security problem and asks for a newer Ruby.
-- bundler-audit reports Critical advisories in the `image_processing` gem and asks for a newer version.
+- Brakeman reported that Ruby 3.3.6 has a remote code execution problem (CVE-2026-132825). The app now
+  uses Ruby 3.3.14, the release that fixes it, in `.ruby-version` and the `Dockerfile`.
+- bundler-audit reported two Critical advisories in the `image_processing` gem 1.14.0. The app now uses
+  2.3.1. Version 2 no longer installs an image library, so the `Gemfile` adds `ruby-vips`, which Active
+  Storage uses by default.
 
-The fix for each is an upgrade, which is the owner's call, not the agent's. The other steps pass.
-The run's findings are in `tmp/checks/`.
+`bin/ci` passes. Each step's findings are in `tmp/checks/`.
 
 ## License
 
