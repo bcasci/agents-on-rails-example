@@ -27,3 +27,11 @@ bin/setup --skip-server    # install gems, turn on the git hooks, set up the dat
 - `config/harness.yml` holds the settings of these checks. Propose a change to it, such as a new check, in its own pull request; only the owner merges it.
 - Never read, print or edit the Rails credentials or their keys (`config/master.key`, `RAILS_MASTER_KEY`, `credentials:show`). Ask the owner. An agent hook refuses these commands.
 - No rule for private data is set yet: the app stores no customer data. The owner adds that rule with the first model that holds it.
+
+## Releases
+
+The file `VERSION` holds the current version. When a change to `VERSION` reaches `main`, `.github/workflows/release.yml` waits for CI to pass on that commit, then creates the git tag and the GitHub release. Never create a tag or a release by hand.
+
+- This app releases the same version number as [agents-on-rails-blueprint](https://github.com/bcasci/agents-on-rails-blueprint), and it releases first. "Releasing a version" in the blueprint's `docs/agents/maintain-this-repo.md` says when to release and how to pick the number.
+- The release pull request changes `VERSION`, changes the blueprint version the README names, and moves the entries under `## [Unreleased]` in `CHANGELOG.md` to a new heading such as `## [0.2.0] - 2027-01-15`. Those entries become the release notes.
+- After the merge, read the result of the `release` workflow and confirm that the release exists.

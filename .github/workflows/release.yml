@@ -1,0 +1,75 @@
+# Releases the version named in the VERSION file: tags the commit v<VERSION> and creates a GitHub
+# release whose notes are that version's section of CHANGELOG.md.
+#
+# It runs when a push to main changes VERSION, or when a person starts it from the Actions tab.
+# It does nothing when the tag already exists. Otherwise each step below must pass before the tag is
+# made, so a failed run has released nothing. Fix what it reports, then re-run it.
+name: release
+
+on:
+  push:
+    branches: [main]
+    paths: [VERSION]
+  workflow_dispatch:
+
+concurrency:
+  group: release
+
+permissions:
+  contents: write # create the tag and the release
+  actions: read # read the result of the ci workflow
+  issues: read # read the milestone
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Read VERSION and look for its tag
+        id: version
+        run: |
+          version=$(cat VERSION)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::VERSION must hold one line such as 0.1.0"; exit 1; }
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          if [ -n "$(git ls-remote --tags origin "refs/tags/v$version")" ]; then
+            echo "::notice::v$version is already released. Nothing to do."
+          else
+            echo "release=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Take the release notes from CHANGELOG.md
+        if: steps.version.outputs.release
+        run: |
+          awk -v heading="## [$VERSION]" '/^## /{found = index($0, heading) == 1; next} found' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          grep -q '[^[:space:]]' "$RUNNER_TEMP/notes.md" || { echo "::error::CHANGELOG.md has no entries under ## [$VERSION]"; exit 1; }
+          cat "$RUNNER_TEMP/notes.md"
+
+      - name: Check that the milestone has no open issues
+        if: steps.version.outputs.release
+        run: |
+          open=$(gh api "repos/$GITHUB_REPOSITORY/milestones?state=all&per_page=100" --paginate --jq ".[] | select(.title == \"v$VERSION\") | .open_issues")
+          [ "${open:-0}" -eq 0 ] || { echo "::error::The milestone v$VERSION has $open open issues"; exit 1; }
+
+      - name: Wait for the ci workflow to pass on this commit
+        if: steps.version.outputs.release
+        run: |
+          for _ in $(seq 80); do
+            result=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$GITHUB_SHA&event=push" --jq '.workflow_runs[0] | .conclusion // .status // "not started"')
+            echo "ci: $result"
+            case "$result" in
+              success) exit 0 ;;
+              queued | in_progress | waiting | pending | requested | "not started") sleep 30 ;;
+              *) break ;;
+            esac
+          done
+          echo "::error::The ci workflow did not pass on $GITHUB_SHA: $result"
+          exit 1
+
+      - name: Create the tag and the release
+        if: steps.version.outputs.release
+        run: gh release create "v$VERSION" --target "$GITHUB_SHA" --title "v$VERSION" --notes-file "$RUNNER_TEMP/notes.md"
