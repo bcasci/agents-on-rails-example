@@ -11,3 +11,4 @@ Before you design or write code, read this list and open each standard your chan
 | Read when you write a migration, or change data that is already in the database. | `migrations.md` |
 | Read when you write or change a view, a helper, or text that a visitor reads. | `views.md` |
 | Read when you write, plan or review a test, to decide which change needs one, its cases and its tier. | `testing.md` |
+| Read when you add, change or test a hook, a script in bin/, a custom linter rule or config/harness.yml. | `harness.md` |
