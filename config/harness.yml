@@ -3,8 +3,7 @@
 # .standard.yml, .claude/settings.json, .github/workflows/ci.yml.
 #
 # The whole file is a rule file: an agent may propose a change, such as a new check, and the owner
-# merges it. It has three sections: checks, exceptions and generators. The blueprint's starter also has
-# limits and owner_files, for its later stages.
+# merges it. Its sections: checks, exceptions, limits, owner_files, generators.
 
 # --- checks ---------------------------------------------------------------------------------------
 # The one list of every check this repo runs. bin/checks reads it, the git hooks (.githooks/) run its
@@ -92,6 +91,11 @@ checks:
     command: bin/check-exceptions
     when: [ci]
 
+  # Fails when a number is past its limit, or when the change loosens a limit: the `limits` section below.
+  - name: limits
+    command: bin/check-limits
+    when: [ci]
+
   # The system tests that the generated workflow ran. Left out while test/system/ does not exist:
   # bin/rails test:system fails with a LoadError when the folder is missing. Turn it on with the
   # first system test, and add the Chrome setup to .github/workflows/ci.yml.
@@ -119,6 +123,42 @@ exceptions:
       Someone without Node can still run the other tests. In CI nothing is skipped: without Node, the herb
       step fails.
     until: 2027-03-20
+
+# --- limits ---------------------------------------------------------------------------------------
+# Numbers that may only improve. An agent may propose a tighter limit when the number got better; only the
+# owner loosens one, and only the owner merges either change.
+#   value:  the limit.
+#   better: lower or higher: the direction the number may move in.
+
+limits:
+  # Lines of test per line of Ruby, measured by the limits step (bin/check-limits). It was 1.07 when the
+  # limit was set; the room above it is for the examples still to come.
+  test_ratio:
+    value: 1.2
+    better: lower
+
+  # The seconds one test may take, measured once a week (bin/weekly-cleanup).
+  slow_test_seconds:
+    value: 10.0
+    better: lower
+
+# --- owner_files ----------------------------------------------------------------------------------
+# The rule files: the files a change could loosen the rules through. bin/merge refuses a pull request that
+# changes one, so only the owner merges it. It reads this list from main. Path patterns from the root of the
+# repo: **/ spans folders.
+
+owner_files:
+  - "**/AGENTS.md"
+  - "**/CLAUDE.md"
+  - REVIEW.md
+  - config/harness.yml
+  - .github/review/**/*
+  - .github/workflows/ci.yml       # GitHub runs the pull request's own copy of these two, so a change
+  - .github/workflows/review.yml   # to one could make its own status pass
+  - .claude/settings.json
+  - .claude/hooks/**/*
+  - .githooks/**/*
+  - bin/merge
 
 # --- generators -----------------------------------------------------------------------------------
 # The kinds of new files that must come from a generator. The agent hook that runs before a file is
