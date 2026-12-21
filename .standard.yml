@@ -1,3 +1,5 @@
 ruby_version: 3.3
 plugins:
   - standard-rails
+extend_config:
+  - .rubocop_custom.yml # our own rules, in lib/rubocop/cop/custom/

@@ -1,0 +1,34 @@
+# .rubocop_custom.yml: this repo's own linter rules, and where each one applies. The linter's settings
+# file loads this file: `extend_config` in .standard.yml, or `inherit_from` in .rubocop.yml.
+#
+# To add a rule: write it in lib/rubocop/cop/custom/ with a test in test/lib/rubocop/cop/custom/, then
+# add its file under `require` and its entry below.
+require:
+  - ./lib/rubocop/cop/custom/no_validate_false.rb
+  - ./lib/rubocop/cop/custom/no_data_change_in_migration.rb
+  - ./lib/rubocop/cop/custom/no_sleep_or_skip_in_test.rb
+
+Custom/NoValidateFalse:
+  Description: "No save skips the validations with validate: false."
+  Enabled: true
+  Severity: error
+  Include:
+    - "app/**/*.rb"
+    - "lib/**/*.rb"
+    - "lib/**/*.rake"
+
+Custom/NoDataChangeInMigration:
+  Description: "A migration changes the schema, never the data."
+  Enabled: true
+  Severity: error
+  Include:
+    - "db/*migrate/**/*.rb"
+  Exclude:
+    - "db/*migrate/*.active_storage.rb" # written by Rails, not by this repo
+
+Custom/NoSleepOrSkipInTest:
+  Description: "A test never sleeps and is never skipped."
+  Enabled: true
+  Severity: error
+  Include:
+    - "test/**/*.rb"
