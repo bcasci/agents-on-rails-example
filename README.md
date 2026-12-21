@@ -6,9 +6,9 @@
 > Yours will look different, and that is the idea: you add the last pieces yourself and choose the
 > standards and tools that suit your team. When you are ready to start, follow the blueprint.
 
-This example was built from blueprint **v0.1.0**, the First stage and a few parts of the later stages, on Rails 8.1.
+This example was built from blueprint **v0.2.0**, the First stage and most parts of the later stages, on Rails 8.1.
 
-It is `rails new` plus the First stage of the blueprint, applied by
+It began as `rails new` plus the First stage of the blueprint, applied by
 an AI coding agent (Claude Code) that followed the blueprint's `AGENTS.md`. The commits show each
 step in order. It changes when the blueprint does, or for fixes and upgrades, not to add features.
 
@@ -18,7 +18,7 @@ yet". It exists only so that the examples have code to act on. The code is in
 [order.rb](app/models/order.rb) and [index.html.erb](app/views/customers/index.html.erb). To see the page, run
 `bin/setup --skip-server`, `bin/rails db:seed` and `bin/dev`, then open http://localhost:3000.
 
-This repository's version matches the blueprint's: tag `v0.1.0` here was built from tag `v0.1.0` there.
+This repository's version matches the blueprint's: tag `v0.2.0` here was built from tag `v0.2.0` there.
 
 ## The choices made here
 
