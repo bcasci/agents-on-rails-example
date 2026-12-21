@@ -1,15 +1,14 @@
 # Releases the version named in the VERSION file: tags the commit v<VERSION> and creates a GitHub
 # release whose notes are that version's section of CHANGELOG.md.
 #
-# It runs when a push to main changes VERSION, or when a person starts it from the Actions tab.
-# It does nothing when the tag already exists. Otherwise each step below must pass before the tag is
-# made, so a failed run has released nothing. Fix what it reports, then re-run it.
+# It runs on every push to main, or when a person starts it from the Actions tab. When the tag already
+# exists, it does nothing. Otherwise each step below must pass before the tag is made, so a failed run
+# has released nothing. Fix what it reports, then re-run it. The next push to main also tries again.
 name: release
 
 on:
   push:
     branches: [main]
-    paths: [VERSION]
   workflow_dispatch:
 
 concurrency:
