@@ -11,7 +11,7 @@ A pull request adds its entry under Unreleased.
 - An agent for one task, `.claude/agents/coder.md`. `AGENTS.md` tells the main agent to start one for each task of a large change.
 - Approved exceptions: `config/harness.yml` has an `exceptions` section with one real entry, which lets one test file break the rule against `skip`. The new step `exceptions` runs `bin/check-exceptions` in CI. It fails when a comment turns off one of our linter rules with no entry.
 - `bin/rails test` skips the tests of the Herb rules on a machine without Node, instead of failing. CI has Node and runs them.
-- `config/harness.yml` now also holds the limits and the list of rule files that only the owner merges. `AGENTS.md` tells the agent to merge only through `bin/merge`.
+- `config/harness.yml` now also holds the limits and a list of files that only the owner may merge a change to. The entries of that list are commented out in this example, so agents can keep it current. `AGENTS.md` tells the agent to merge only through `bin/merge`.
 - `config/harness.yml` has a `generators` section, so a new model or test file must come from its generator. A new `generator-todos` step runs at commit and in CI, and fails while a decision that a generator marked is still open.
 - `bin/merge`, the script an agent merges through. It refuses while a status has not passed, and it leaves a change to a rule file to the owner.
 - `bin/check-limits`, a check for a number that may only improve: lines of test per line of code.

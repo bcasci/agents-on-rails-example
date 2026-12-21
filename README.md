@@ -36,7 +36,7 @@ The blueprint leaves these choices to you. This example made them:
 
 ## What is in it
 
-- `config/harness.yml`: the settings of the checks that steer the agent, in one file only the owner changes. Its `checks` section is the one list of every check, and when each runs (commit, push, CI).
+- `config/harness.yml`: the settings of the checks that steer the agent, in one file. Its `checks` section is the one list of every check, and when each runs (commit, push, CI). Its `owner_files` section can list files that only the owner may merge a change to, this file included. The entries are commented out: off in this example so agents can keep it current. In your own repo, uncomment them so only you can merge changes to these files.
 - `bin/checks`: runs the steps of that list for one moment: `bin/checks commit`, `bin/checks push`, `bin/checks ci`.
 - `.githooks/pre-commit` and `.githooks/pre-push`: git hooks that call `bin/checks`. `bin/setup` turns them on.
 - `config/ci.rb`: Rails' own `bin/ci` reads the `ci` steps of that list. `.github/workflows/ci.yml` runs `bin/ci` on every pull request and every push to `main`.
@@ -100,7 +100,7 @@ This repo has one: [custom_herb_rules_test.rb](test/herb/custom_herb_rules_test.
 machine without Node, and `Custom/NoSleepOrSkipInTest` refuses `skip`. It takes two parts:
 
 - the comment `standard:disable` on that line, which StandardRB obeys;
-- an entry under `exceptions` in [config/harness.yml](config/harness.yml), with the reason. Only the owner merges it.
+- an entry under `exceptions` in [config/harness.yml](config/harness.yml), with the reason.
 
 `bin/check-exceptions`, a step of `bin/ci`, fails when the first has no second. To see it, remove the entry and run
 `bin/check-exceptions`: it names the file, the line and the rule.

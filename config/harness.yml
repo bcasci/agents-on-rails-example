@@ -145,18 +145,20 @@ limits:
 # changes one, so only the owner merges it. It reads this list from main. Path patterns from the root of the
 # repo: **/ spans folders.
 
-owner_files:
-  - "**/AGENTS.md"
-  - "**/CLAUDE.md"
-  - REVIEW.md
-  - config/harness.yml
-  - .github/review/**/*
-  - .github/workflows/ci.yml       # GitHub runs the pull request's own copy of these two, so a change
-  - .github/workflows/review.yml   # to one could make its own status pass
-  - .claude/settings.json
-  - .claude/hooks/**/*
-  - .githooks/**/*
-  - bin/merge
+# Off in this example so agents can keep it current. In your own repo, uncomment these so only you can merge
+# changes to these files. Delete the [] too: it is the empty list, and bin/merge needs a list here.
+owner_files: []
+  # - "**/AGENTS.md"
+  # - "**/CLAUDE.md"
+  # - REVIEW.md
+  # - config/harness.yml
+  # - .github/review/**/*
+  # - .github/workflows/ci.yml       # GitHub runs the pull request's own copy of these two, so a change
+  # - .github/workflows/review.yml   # to one could make its own status pass
+  # - .claude/settings.json
+  # - .claude/hooks/**/*
+  # - .githooks/**/*
+  # - bin/merge
 
 # --- generators -----------------------------------------------------------------------------------
 # The kinds of new files that must come from a generator. The agent hook that runs before a file is
