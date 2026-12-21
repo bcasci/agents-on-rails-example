@@ -1,10 +1,12 @@
 # Changelog
 
-Each version of this example app is a git tag and a GitHub release. It has the same number as the version of
+Each version of this example is a git tag and a GitHub release. It has the same number as the version of
 [agents-on-rails-blueprint](https://github.com/bcasci/agents-on-rails-blueprint) it was built from.
 A pull request adds its entry under Unreleased.
 
 ## [Unreleased]
+
+- The README and `AGENTS.md` now open by saying that this repo is an example.
 
 ## [0.1.0] - 2026-12-21
 
