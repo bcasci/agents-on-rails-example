@@ -1,11 +1,14 @@
-# agents-on-rails-example
+# Example: agents-on-rails-blueprint applied to Rails
 
-This is an example app, not a product. It is one possible result of applying
-[agents-on-rails-blueprint](https://github.com/bcasci/agents-on-rails-blueprint) **v0.1.0**
-(the First stage only) to a new Rails 8.1 app. It is not a template. Read it to see what the
-blueprint's steps look like in a real repository, then make your own choices in your own repo.
+> [!IMPORTANT]
+> **Welcome! This repository is an example.** It shows what a Rails repo can look like once
+> [agents-on-rails-blueprint](https://github.com/bcasci/agents-on-rails-blueprint) has been applied to it.
+> Yours will look different, and that is the idea: you add the last pieces yourself and choose the
+> standards and tools that suit your team. When you are ready to start, follow the blueprint.
 
-The app has no product features. It is `rails new` plus the First stage of the blueprint, applied by
+This example was built from blueprint **v0.1.0**, the First stage only, on Rails 8.1.
+
+It has no product features. It is `rails new` plus the First stage of the blueprint, applied by
 an AI coding agent (Claude Code) that followed the blueprint's `AGENTS.md`. The commits show each
 step in order. It changes when the blueprint does, or for fixes and upgrades, not to add features.
 
@@ -13,7 +16,7 @@ This repository's version matches the blueprint's: tag `v0.1.0` here was built f
 
 ## The choices made here
 
-The blueprint leaves these choices to you. This app made them:
+The blueprint leaves these choices to you. This example made them:
 
 | Choice | Used here |
 | --- | --- |
@@ -56,9 +59,9 @@ file again, and the commit goes through. Remove the file when you are done.
 A fresh `rails new` app (Rails 8.1 on Ruby 3.3.6) failed `bin/ci` with two Critical findings. Both were
 fixed by upgrading, not by adding them to an ignore list:
 
-- Brakeman reported that Ruby 3.3.6 has a remote code execution problem (CVE-2026-132825). The app now
+- Brakeman reported that Ruby 3.3.6 has a remote code execution problem (CVE-2026-132825). This repo now
   uses Ruby 3.3.14, the release that fixes it, in `.ruby-version` and the `Dockerfile`.
-- bundler-audit reported two Critical advisories in the `image_processing` gem 1.14.0. The app now uses
+- bundler-audit reported two Critical advisories in the `image_processing` gem 1.14.0. This repo now uses
   2.3.1. Version 2 no longer installs an image library, so the `Gemfile` adds `ruby-vips`, which Active
   Storage uses by default.
 
