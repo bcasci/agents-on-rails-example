@@ -7,6 +7,7 @@ A pull request adds its entry under Unreleased.
 ## [Unreleased]
 
 - `config/harness.yml` has a `generators` section, so a new model or test file must come from its generator. A new `generator-todos` step runs at commit and in CI, and fails while a decision that a generator marked is still open.
+- A second status on every pull request, `review`. It passes when every line of the acceptance checklist is ticked, and its text says that no agent reviewed the code. The step that runs a reviewing agent is in the workflow, commented out, because it needs a credential.
 - A pull request template that holds the acceptance checklist, a script that says whether every line of it is ticked, and `REVIEW.md`, which says which problems block a merge.
 - An agent hook refuses a file edit on a branch until the acceptance checklist of the change has a line, and names the file to write it in.
 - An agent hook runs when the agent tries to finish. Its `done?` method is a stub that lets the agent stop, with real checks beside it as commented code.

@@ -46,6 +46,7 @@ The blueprint leaves these choices to you. This example made them:
 - `.claude/hooks/stop-until-done.rb`: an agent hook that runs when the agent tries to finish. Its method `done?` is a stub that always lets the agent stop. Real checks are in it as commented code; uncomment them, or write yours, and it sends the agent back while its work is unfinished.
 - `CLAUDE.md` and `AGENTS.md`: the instructions the agent reads first. `docs/standards/`: the standards it opens for the kind of change it makes.
 - `.github/pull_request_template.md`: the text every pull request starts from. It holds the acceptance checklist, and `.github/review/count-checklist` says whether every line of it is ticked.
+- `.github/workflows/review.yml`: runs that script on every pull request and posts the result as the status `review`, beside `ci`. The step where a second agent reviews the code is in the file, commented out, because it needs a credential. Until someone turns it on, the status says that no agent reviewed the code.
 - `REVIEW.md`: which problems block a merge, for the agent that reviews a change.
 - `VERSION` and `CHANGELOG.md`: the current version and what each version holds. When `VERSION` changes on `main`, `.github/workflows/release.yml` creates the tag and the GitHub release.
 

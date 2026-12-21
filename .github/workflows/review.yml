@@ -1,0 +1,147 @@
+# .github/workflows/review.yml: posts the second status, named "review", on the latest commit of a pull
+# request, in up to three steps. The first that fails ends the review:
+#   1. count-checklist (a script, no AI model) confirms every line of the acceptance checklist is ticked.
+#   2 and 3. One run of a reviewing agent judges each line, then reviews the code against REVIEW.md.
+#
+# In this example only step 1 runs. Steps 2 and 3 are commented out below, because they need a credential
+# that this repo does not have. So the status says that only the checklist was counted and that no agent
+# reviewed the code.
+#
+# The rules (the script, and later REVIEW.md and the prompt) come from the base branch, the branch the
+# pull request will merge into, so a pull request cannot change the rules that judge it. This workflow file
+# itself is the exception: GitHub takes it from the pull request.
+name: review
+
+on:
+  pull_request:
+    # `edited` runs it again when the description changes, so ticking the last line needs no push.
+    types: [opened, synchronize, reopened, edited]
+
+# A newer push or edit cancels the older run.
+concurrency:
+  group: review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      pull-requests: read # the agent step needs write, to comment its findings
+      statuses: write
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      REPO: ${{ github.repository }}
+      NUMBER: ${{ github.event.pull_request.number }}
+      AUTHOR: ${{ github.event.pull_request.user.login }}
+      SHA: ${{ github.event.pull_request.head.sha }}
+      BASE_SHA: ${{ github.event.pull_request.base.sha }}
+      STATUS_PATH: repos/${{ github.repository }}/statuses/${{ github.event.pull_request.head.sha }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - name: Post review pending
+        run: gh api --silent "$STATUS_PATH" -f state=pending -f context=review -f description="Reviewing" -f target_url="$RUN_URL"
+
+      # The rules, from the base branch. Cone mode also checks out root files, so REVIEW.md comes too.
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.BASE_SHA }}
+          path: rules
+          sparse-checkout: .github/review
+          persist-credentials: false
+
+      # Each step writes the result so far to two files, `state` and `description`. The last step posts them.
+      #
+      # Dependabot, the GitHub service that opens pull requests to update gems and actions, writes its own
+      # descriptions, so they never hold an acceptance checklist. Its pull requests pass here without one,
+      # and the `ci` status is what tests the update. That holds only while every commit is Dependabot's:
+      # once anyone else adds a commit, the description needs a checklist like any other.
+      - name: Count the acceptance checklist
+        id: count
+        run: |
+          cd "$RUNNER_TEMP"
+          authors=$(gh api --paginate "repos/$REPO/pulls/$NUMBER/commits?per_page=100" --jq '.[] | .author.login // "unknown"' | sort -u)
+          if [ "$AUTHOR" = "dependabot[bot]" ] && [ "$authors" = "dependabot[bot]" ]; then
+            echo success > state
+            echo "Dependabot update: no checklist to count. No agent reviewed the code." > description
+            exit 0
+          fi
+          gh api "repos/$REPO/pulls/$NUMBER" --jq '.body // ""' > description.md
+          if why=$("$GITHUB_WORKSPACE/rules/.github/review/count-checklist" description.md); then
+            echo success > state
+            echo "Checklist only: $why No agent reviewed the code." > description
+            echo "review=true" >> "$GITHUB_OUTPUT"
+          else
+            echo failure > state
+            echo "${why:-The checklist script did not run.}" > description
+          fi
+          cat description
+
+      # --- The second agent: turned off ---------------------------------------------------------------
+      # Why: it needs a credential for a coding tool, stored as a secret of the repo, and each run costs
+      # money. To turn it on:
+      #   1. Add one secret under Settings > Secrets and variables > Actions: ANTHROPIC_API_KEY (an API key),
+      #      or CLAUDE_CODE_OAUTH_TOKEN (made with `claude setup-token`, for a Claude subscription).
+      #   2. Add .github/review/prompt.md, from prompt.template.md in the blueprint's
+      #      examples/ci-and-pull-request/review-by-second-agent/.
+      #   3. Remove the first "# " from each line between "agent: start" and "agent: end".
+      #   4. Change `pull-requests: read` above to `pull-requests: write`.
+      # From then on, each edit of the description runs the agent again too. Remove `edited` above if that
+      # costs too much; then a change of the checklist counts on the next push.
+      # This uses Claude Code. Any coding tool that runs without a person and prints its answer works.
+      #
+      # agent: start
+      # # The change, as data to read. No token stays in it.
+      # - uses: actions/checkout@v7
+      #   if: steps.count.outputs.review == 'true'
+      #   with:
+      #     ref: ${{ env.SHA }}
+      #     path: head
+      #     fetch-depth: 0
+      #     persist-credentials: false
+      #
+      # - name: Review with a second agent
+      #   if: steps.count.outputs.review == 'true'
+      #   env:
+      #     ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      #     # Or: CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+      #   run: |
+      #     cd "$RUNNER_TEMP"
+      #     # Until the agent gives a verdict, the result is an error, never a pass.
+      #     echo error > state
+      #     echo "The review gave no verdict: run it again" > description
+      #     mkdir -p review
+      #     git -C "$GITHUB_WORKSPACE/head" diff "$BASE_SHA...$SHA" > review/diff.patch
+      #     cp description.md "$GITHUB_WORKSPACE/rules/REVIEW.md" review/
+      #     npm install -g --silent @anthropic-ai/claude-code
+      #     # The agent may read files and nothing else. The pull request's checkout is data: its settings,
+      #     # hooks and MCP servers would run code the pull request wrote, so only the user's settings load,
+      #     # every hook is off, and the model gets no GitHub token. It starts in the review folder, so no
+      #     # instruction file of the pull request loads; it reads the code through --add-dir.
+      #     prompt="The review files are in $RUNNER_TEMP/review."$'\n'"The code of the change is in $GITHUB_WORKSPACE/head."$'\n\n'"$(cat "$GITHUB_WORKSPACE/rules/.github/review/prompt.md")"
+      #     (cd review && env -u GH_TOKEN -u GITHUB_TOKEN claude -p "$prompt" --allowedTools "Read,Grep,Glob" \
+      #       --add-dir "$GITHUB_WORKSPACE/head" --setting-sources user --settings '{"disableAllHooks":true}' \
+      #       --strict-mcp-config) > findings.md || true
+      #     # The code decides the status, from the last line of the findings.
+      #     case "$(grep -v '^[[:space:]]*$' findings.md | tail -n 1 | tr -d '[:space:]')" in
+      #       VERDICT:pass) echo success > state; echo "Checklist counted, and an agent reviewed the code" > description ;;
+      #       VERDICT:fail) echo failure > state; echo "The reviewing agent found blocking problems" > description ;;
+      #     esac
+      #     { echo "## Review of ${SHA:0:8}: $(cat state)"; echo; cat findings.md; } > comment.md
+      #     gh api --silent "repos/$REPO/issues/$NUMBER/comments" -F body=@comment.md
+      # agent: end
+
+      # Posted whatever happened above. When a step broke, or left no result, it posts an error, never a pass.
+      - name: Post review result
+        if: always()
+        env:
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          cd "$RUNNER_TEMP"
+          state=error description="The review did not finish: see the run"
+          if [ "$JOB_STATUS" = success ] && [ -s state ] && [ -s description ]; then
+            state=$(cat state) description=$(cat description)
+          fi
+          # GitHub allows 140 characters.
+          gh api --silent "$STATUS_PATH" -f state="$state" -f context=review -f description="${description:0:140}" -f target_url="$RUN_URL"
