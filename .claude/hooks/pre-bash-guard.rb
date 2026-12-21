@@ -37,7 +37,14 @@ module PreBashGuard
   ENCRYPTED_OK = %w[add commit mv rm status].freeze
 
   SHELLS = %w[bash sh zsh dash ksh].freeze
-  WRAPPERS = %w[env command builtin exec nohup time nice sudo].freeze
+  # Words of the shell that can stand before a command: `if true; then git commit; fi`, `! git push`.
+  KEYWORDS = %w[if then elif else while until do ! {].freeze
+  # Programs that run the command after them, each with its options that take the next word as their value.
+  WRAPPERS = {
+    "env" => %w[-u --unset -C --chdir], "command" => [], "builtin" => [], "exec" => %w[-a], "nohup" => [],
+    "time" => %w[-f --format -o --output], "nice" => %w[-n --adjustment],
+    "sudo" => %w[-u --user -g --group], "timeout" => %w[-k --kill-after -s --signal]
+  }.freeze
   HOOKS_DIR = [".githooks", "./.githooks"].freeze
   HOOKS_PATH = /\Acore\.hookspath\z/i
   # git options that come before the subcommand and take the next word as their value.
@@ -346,13 +353,23 @@ module PreBashGuard
     end
   end
 
-  # Drops leading NAME=value words and wrappers such as env or nohup, with their options.
+  # Drops what stands before the program: shell keywords, NAME=value words, and wrappers such as env,
+  # nohup or timeout, with their options.
   def program_words(words)
-    words = words.drop_while { |w| w.match?(/\A[A-Za-z_][A-Za-z0-9_]*=/) }
-    while WRAPPERS.include?(File.basename(words.first.to_s))
-      words = words.drop(1).drop_while { |w| w.start_with?("-") || w.match?(/\A[A-Za-z_][A-Za-z0-9_]*=/) }
+    words = words.dup
+    loop do
+      if KEYWORDS.include?(words.first) || words.first.to_s.match?(/\A[A-Za-z_][A-Za-z0-9_]*=/)
+        words.shift
+      elsif WRAPPERS.key?(File.basename(words.first.to_s))
+        wrapper = File.basename(words.shift)
+        while words.first&.start_with?("-")
+          words.shift if WRAPPERS[wrapper].include?(words.shift)
+        end
+        words.shift if wrapper == "timeout" # the time limit
+      else
+        return words
+      end
     end
-    words
   end
 
   def xargs_command(args)
