@@ -6,6 +6,7 @@ A pull request adds its entry under Unreleased.
 
 ## [Unreleased]
 
+- A pull request template that holds the acceptance checklist, a script that says whether every line of it is ticked, and `REVIEW.md`, which says which problems block a merge.
 - An agent hook refuses a file edit on a branch until the acceptance checklist of the change has a line, and names the file to write it in.
 - An agent hook runs when the agent tries to finish. Its `done?` method is a stub that lets the agent stop, with real checks beside it as commented code.
 - One small feature, so that the examples have code to act on: a page that lists customers, each with the date of its last order, or "No orders yet". It has two models, `Customer` and `Order`, one controller, one page, and tests.
