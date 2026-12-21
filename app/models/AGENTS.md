@@ -6,6 +6,6 @@ Standard: `docs/standards/models.md`. Read it before you change a file here. Eac
 2. A validation: `models.md#validations`. Never save with `validate: false`.
 3. A scope: `models.md#scopes`. An association: `models.md#associations`.
 4. A callback: read `models.md#callbacks` first.
-5. A new column or index: a migration, `docs/standards/migrations.md`.
+5. A new column or index: a migration, which follows `docs/standards/migrations.md`.
 6. Text or formatting that only a page needs does not go here: `docs/standards/placement.md`.
 7. Run the tests of what you changed: `bin/rails test test/models`.

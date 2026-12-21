@@ -42,6 +42,21 @@ class PreWriteGeneratorsTest < ActiveSupport::TestCase
     assert_equal ["", 0], write_file("app/models/concerns/dated.rb")
   end
 
+  test "this repo's own list refuses a new model and a new test file, and names their generators" do
+    harness Rails.root.join("config/harness.yml").read
+
+    {
+      "app/models/invoice.rb" => "custom:model",
+      "test/models/invoice_test.rb" => "custom:test_file",
+      "test/controllers/invoices_controller_test.rb" => "custom:test_file"
+    }.each do |path, generator|
+      message, status = write_file(path)
+
+      assert_equal 2, status, path
+      assert_includes message, "Run: bin/rails generate #{generator} "
+    end
+  end
+
   test "a harness file with no generators section lists nothing" do
     harness "checks: []\n"
 

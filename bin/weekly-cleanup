@@ -1,0 +1,152 @@
+#!/usr/bin/env ruby
+
+# bin/weekly-cleanup: measures the repo with plain code, with no AI model, and lists what
+# crossed a limit. .github/workflows/weekly-cleanup.yml runs it once a week.
+#
+# Run:  bin/weekly-cleanup            print the findings
+#       bin/weekly-cleanup --issue    also write them to one GitHub issue: open it, update it, or close it
+#                                     (needs gh, GH_TOKEN and GITHUB_REPOSITORY, which the workflow sets)
+#
+# It always writes tmp/weekly-cleanup/findings.json, for the agent step of the workflow.
+# A finding never makes it fail: it exits 0 with findings and without. It exits 1 only when it could not
+# measure, or could not write the issue.
+
+require "date"
+require "fileutils"
+require "json"
+require "open3"
+require "yaml"
+
+Finding = Struct.new(:check, :subject, :detail)
+
+class WeeklyCleanup
+  TEST_COMMAND = %w[bin/rails test --verbose].freeze
+  # The seconds one test may take. limits.slow_test_seconds in config/harness.yml replaces it.
+  SLOW_TEST_SECONDS = 1.0
+  # A line of the verbose test run: "OrderTest#test_is_paid = 0.01 s = ."
+  TEST_LINE = /^(\S+#.+) = (\d+\.\d+) s = \S+$/
+
+  def initialize(harness, today: Time.now.utc.to_date)
+    @limits = harness["limits"] || {}
+    @exceptions = harness["exceptions"] || []
+    @today = today
+  end
+
+  # Everything the job looks for. An approved exception hides its finding until its end date.
+  def findings
+    measured = [
+      *slow_tests
+      # ADD YOUR OWN MEASUREMENT HERE: a method that returns a list of findings. For example:
+      # *long_files
+    ]
+    measured.reject { |finding| excused?(finding) } + expired_exceptions
+  end
+
+  def current_exceptions = @exceptions.reject { |exception| expired?(exception) }
+
+  private
+
+  def slow_tests
+    limit = @limits.dig("slow_test_seconds", "value") || SLOW_TEST_SECONDS
+    output, = Open3.capture2e(*TEST_COMMAND)
+    times = output.scan(TEST_LINE).map { |name, seconds| [name, seconds.to_f] }
+    # A failed test is for CI to report. A run that timed no test at all means that nothing was measured.
+    abort "weekly-cleanup: #{TEST_COMMAND.join(" ")} timed no test, so nothing was measured:\n#{output}" if times.empty?
+
+    times.select { |_, seconds| seconds > limit }.sort_by { |_, seconds| -seconds }
+      .map { |name, seconds| Finding.new("slow-test", name, "took #{seconds} seconds; the limit is #{limit}") }
+  end
+
+  # A second measurement, as an example. To use it, remove the "# " here and in `findings`, and add a limit
+  # named file_lines to config/harness.yml.
+  # def long_files
+  #   limit = @limits.dig("file_lines", "value")
+  #   Dir.glob("{app,lib}/**/*.rb").sort.filter_map do |file|
+  #     lines = File.foreach(file).count
+  #     Finding.new("long-file", file, "has #{lines} lines; the limit is #{limit}") if lines > limit
+  #   end
+  # end
+
+  # An exception counts up to and including its end date. One without a date would never end, so it counts
+  # as past it.
+  def expired?(exception) = !exception["until"].is_a?(Date) || exception["until"] < @today
+
+  def excused?(finding)
+    current_exceptions.any? { |e| e["check"] == finding.check && e["subject"] == finding.subject }
+  end
+
+  def expired_exceptions
+    @exceptions.select { |exception| expired?(exception) }.map do |exception|
+      ended = exception["until"].is_a?(Date) ? "ended on #{exception["until"]}" : "has no end date"
+      Finding.new("expired-exception", "#{exception["check"]}: #{exception["subject"]}",
+        "#{ended}. Fix the cause, or ask the owner to renew it in config/harness.yml. Its reason was: #{exception["reason"]}")
+    end
+  end
+end
+
+# The one issue the job keeps. The marker in its text is how the next run finds it.
+class WeeklyIssue
+  MARKER = "<!-- weekly-cleanup -->"
+  TITLE = "Weekly cleanup"
+  BOT = "github-actions[bot]" # the account of the workflow's own token
+
+  def initialize(repo)
+    @issues = "repos/#{repo}/issues"
+  end
+
+  def sync(findings, exceptions)
+    number = open_number
+    if findings.empty?
+      return "No findings and no open issue." unless number
+
+      gh "#{@issues}/#{number}/comments", "-f", "body=This run found nothing. Closing."
+      gh "-X", "PATCH", "#{@issues}/#{number}", "-f", "state=closed"
+      "No findings: closed issue ##{number}."
+    elsif number
+      gh "-X", "PATCH", "#{@issues}/#{number}", "-f", "body=#{body(findings, exceptions)}"
+      "Updated issue ##{number}."
+    else
+      "Opened issue ##{gh(@issues, "-f", "title=#{TITLE}", "-f", "body=#{body(findings, exceptions)}", "--jq", ".number")}."
+    end
+  end
+
+  private
+
+  # Only an issue the workflow opened counts, so nobody else's issue is ever changed.
+  def open_number
+    mine = %(.[] | select(.user.login == "#{BOT}") | select((.body // "") | contains("#{MARKER}")) | .number)
+    gh("--paginate", "#{@issues}?state=open&per_page=100", "--jq", mine).lines.first&.strip
+  end
+
+  def body(findings, exceptions)
+    <<~MARKDOWN
+      #{MARKER}
+      The weekly job measured the repo and found #{findings.size} thing#{"s" unless findings.size == 1} to look at. Each one is a lead to check, not an order. The next run updates this issue, and closes it when nothing is left.
+
+      #{findings.map { |f| "- **#{f.check}** `#{f.subject}`: #{f.detail}" }.join("\n")}
+
+      To keep a finding on purpose, propose an entry under `exceptions` in `config/harness.yml`, with a reason and an end date. The owner merges it.
+      #{"\nKept on purpose for now:\n\n#{exceptions.map { |e| "- **#{e["check"]}** `#{e["subject"]}`, until #{e["until"]}: #{e["reason"]}" }.join("\n")}\n" if exceptions.any?}
+      Measured on #{ENV.fetch("GITHUB_SHA", "a local copy")[0, 12]}, #{Time.now.utc.to_date}.
+    MARKDOWN
+  end
+
+  def gh(*args)
+    output, error, status = Open3.capture3("gh", "api", *args)
+    abort "weekly-cleanup: could not write the issue: #{error}" unless status.success?
+    output.strip
+  end
+end
+
+Dir.chdir(File.expand_path("..", __dir__))
+harness = YAML.safe_load_file("config/harness.yml", permitted_classes: [Date])
+cleanup = WeeklyCleanup.new(harness)
+findings = cleanup.findings
+
+FileUtils.mkdir_p("tmp/weekly-cleanup")
+File.write("tmp/weekly-cleanup/findings.json", JSON.pretty_generate(findings.map(&:to_h)))
+puts "#{findings.size} finding(s)"
+findings.each { |finding| puts "#{finding.check}  #{finding.subject}  #{finding.detail}" }
+
+puts WeeklyIssue.new(ENV.fetch("GITHUB_REPOSITORY")).sync(findings, cleanup.current_exceptions) if ARGV.include?("--issue")
+File.write(ENV["GITHUB_OUTPUT"], "tripped=#{findings.any?}\n", mode: "a") if ENV["GITHUB_OUTPUT"]
