@@ -1,0 +1,31 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Fails while a file still has a decision that a generator left open: a comment that starts with
+# TODO(generator) and a colon. An ordinary TODO comment passes.
+#
+#   bin/check-generator-todos            every file in the repo that git does not ignore
+#   bin/check-generator-todos FILE...    only these files (bin/checks passes the changed files at commit)
+#
+# Exit: 0 no mark is left; 1 one line per mark, with its file and line.
+
+require "open3"
+
+MARK = /TODO\(generator\):/n
+# The generators and their templates hold the marks on purpose, and documents write about them.
+EXEMPT = %r{\Alib/generators/|\.md\z}
+
+files = ARGV
+if files.empty?
+  output, status = Open3.capture2("git", "ls-files", "-z", "--cached", "--others", "--exclude-standard")
+  abort "bin/check-generator-todos: git could not list the files. Run it inside the repo." unless status.success?
+  files = output.split("\0")
+end
+
+marks = files.uniq.reject { |path| path.match?(EXEMPT) || !File.file?(path) }.flat_map do |path|
+  File.binread(path).each_line.with_index(1).filter_map { |line, number| "#{path}:#{number}" if line.match?(MARK) }
+end
+exit 0 if marks.empty?
+
+puts marks.map { |place| "#{place}: a generator left this decision open. Make it, then delete the TODO(generator) comment." }
+exit 1

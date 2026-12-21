@@ -19,7 +19,7 @@ description: Read when you write or change a view, a helper, or text that a visi
 
 ## Example
 
-There is no app code yet. This is the shape of the rules above:
+The code below is invented, and is not in this app. It shows the shape of the rules above:
 
 ```erb
 <h1><%= t(".title") %></h1>

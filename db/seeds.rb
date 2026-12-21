@@ -7,3 +7,13 @@
 #   ["Action", "Comedy", "Drama", "Horror"].each do |genre_name|
 #     MovieGenre.find_or_create_by!(name: genre_name)
 #   end
+
+# Invented customers for the example page. Running this twice changes nothing.
+{
+  "Ada Example" => ["2026-01-10", "2026-03-05"],
+  "Ben Example" => ["2026-04-20"],
+  "Cleo Example" => []
+}.each do |name, dates|
+  customer = Customer.find_or_create_by!(name: name)
+  dates.each { |date| customer.orders.find_or_create_by!(placed_on: date) }
+end

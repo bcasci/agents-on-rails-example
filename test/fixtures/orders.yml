@@ -1,0 +1,20 @@
+# The latest order of each customer is not the last one listed, so its place in the file proves nothing.
+ada_first:
+  customer: ada
+  placed_on: 2026-01-10
+
+ada_latest:
+  customer: ada
+  placed_on: 2026-03-05
+
+ada_second:
+  customer: ada
+  placed_on: 2026-02-01
+
+ben_latest:
+  customer: ben
+  placed_on: 2026-04-20
+
+ben_first:
+  customer: ben
+  placed_on: 2025-12-31

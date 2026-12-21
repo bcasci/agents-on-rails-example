@@ -1,0 +1,152 @@
+# Copied from the blueprint (examples/agent-hooks/acceptance-checklist-first/cases.yml).
+rule: While a change is in progress, a file edit inside the repo is refused until the acceptance checklist has at least one checkbox line.
+cases:
+  - name: no change in progress allows any edit
+    input:
+      change_in_progress: false
+      checklist: null
+      tool: Edit
+      path: app/models/household.rb
+      inside_repo: true
+      is_checklist_file: false
+    expected:
+      decision: allow
+
+  - name: a checklist that was never written refuses an edit
+    input:
+      change_in_progress: true
+      checklist: null
+      tool: Edit
+      path: app/models/household.rb
+      inside_repo: true
+      is_checklist_file: false
+    expected:
+      decision: refuse
+      message: 'Write the acceptance checklist first: one line per result this change must deliver, as "- [ ] <result>", in <path of the checklist file>. Then edit the code.'
+
+  - name: an empty checklist refuses a new file
+    input:
+      change_in_progress: true
+      checklist: ""
+      tool: Write
+      path: app/services/import.rb
+      inside_repo: true
+      is_checklist_file: false
+    expected:
+      decision: refuse
+      message: 'Write the acceptance checklist first: one line per result this change must deliver, as "- [ ] <result>", in <path of the checklist file>. Then edit the code.'
+
+  - name: a checklist with prose and no checkbox line refuses
+    input:
+      change_in_progress: true
+      checklist: "The import should skip blank rows."
+      tool: Edit
+      path: app/services/import.rb
+      inside_repo: true
+      is_checklist_file: false
+    expected:
+      decision: refuse
+      message: 'Write the acceptance checklist first: one line per result this change must deliver, as "- [ ] <result>", in <path of the checklist file>. Then edit the code.'
+
+  - name: a box with no dash in front does not count as a line
+    input:
+      change_in_progress: true
+      checklist: "[ ] The import skips blank rows"
+      tool: Edit
+      path: app/services/import.rb
+      inside_repo: true
+      is_checklist_file: false
+    expected:
+      decision: refuse
+      message: 'Write the acceptance checklist first: one line per result this change must deliver, as "- [ ] <result>", in <path of the checklist file>. Then edit the code.'
+
+  - name: one unticked line allows the edit
+    input:
+      change_in_progress: true
+      checklist: "- [ ] The import skips blank rows"
+      tool: Edit
+      path: app/services/import.rb
+      inside_repo: true
+      is_checklist_file: false
+    expected:
+      decision: allow
+
+  - name: a ticked line allows the edit
+    input:
+      change_in_progress: true
+      checklist: "- [x] The import skips blank rows — test/services/import_test.rb \"skips blank rows\""
+      tool: Edit
+      path: app/services/import.rb
+      inside_repo: true
+      is_checklist_file: false
+    expected:
+      decision: allow
+
+  - name: an indented line with a star and a capital X counts
+    input:
+      change_in_progress: true
+      checklist: "  * [X] The import skips blank rows"
+      tool: Edit
+      path: app/services/import.rb
+      inside_repo: true
+      is_checklist_file: false
+    expected:
+      decision: allow
+
+  - name: writing the checklist file itself is allowed
+    input:
+      change_in_progress: true
+      checklist: null
+      tool: Write
+      path: tmp/changes/my-branch/checklist.md
+      inside_repo: true
+      is_checklist_file: true
+    expected:
+      decision: allow
+
+  - name: a file outside the repo is allowed
+    input:
+      change_in_progress: true
+      checklist: null
+      tool: Write
+      path: /tmp/notes.md
+      inside_repo: false
+      is_checklist_file: false
+    expected:
+      decision: allow
+
+  - name: a notebook edit inside the repo is refused like any other edit
+    input:
+      change_in_progress: true
+      checklist: null
+      tool: NotebookEdit
+      path: notebooks/analysis.ipynb
+      inside_repo: true
+      is_checklist_file: false
+    expected:
+      decision: refuse
+      message: 'Write the acceptance checklist first: one line per result this change must deliver, as "- [ ] <result>", in <path of the checklist file>. Then edit the code.'
+
+  - name: a shell command is not seen by this hook
+    input:
+      change_in_progress: true
+      checklist: null
+      tool: Bash
+      path: null
+      inside_repo: true
+      is_checklist_file: false
+    expected:
+      decision: allow
+      note: The hook is registered only for the tools that write files. Later checks read the checklist again.
+
+  - name: outside a git repo the hook allows everything
+    input:
+      change_in_progress: false
+      checklist: null
+      tool: Edit
+      path: /home/me/scratch/notes.md
+      inside_repo: false
+      is_checklist_file: false
+      in_git_repo: false
+    expected:
+      decision: allow

@@ -1,0 +1,20 @@
+require "test_helper"
+
+class <%= tested_class %>Test < ActiveSupport::TestCase
+  # <%= cite "cases" %>
+  # TODO(generator): name the fixture or the values that make a valid record.
+  test "is valid with the values it needs" do
+    flunk "Write this case."
+  end
+
+  # TODO(generator): copy this case for each validation, and name what is missing or wrong.
+  test "is invalid when a rule of the data is broken" do
+    flunk "Write this case."
+  end
+
+  # <%= cite "one-owner" %>
+  # TODO(generator): write a case for each scope and public method, or delete this one.
+  test "a scope returns the records that match and leaves out one that does not" do
+    flunk "Write this case, or delete it."
+  end
+end

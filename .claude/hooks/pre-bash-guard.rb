@@ -6,7 +6,8 @@
 # standard error, when the command would
 #   1. read, decrypt or edit the Rails credentials or their keys (the "secret" check), or
 #   2. skip the git hooks: --no-verify (or a shortening from --no-v), git commit -n, or a change of
-#      core.hooksPath to anything but .githooks (the "skip" check).
+#      core.hooksPath to anything but .githooks (the "skip" check), or
+#   3. do something your own repo refuses (own_refusal, below: this is where you add yours).
 # Every other command runs. It reads the command the way the shell does: quotes are removed, and the
 # scripts inside bash -c, a heredoc or here-string fed to a shell, $(...), backticks, ( ... ), eval and
 # xargs are checked too. When it cannot decide, it refuses.
@@ -14,6 +15,9 @@
 
 require "json"
 require "shellwords"
+
+# The input can hold characters such as "é", and a hook can start with no language set.
+Encoding.default_external = Encoding::UTF_8
 
 module PreBashGuard
   SECRET_HELP = "agents may not read, decrypt or edit the Rails credentials or their keys. " \
@@ -52,7 +56,25 @@ module PreBashGuard
   COMMIT_SHORT_VALUE = %w[m F C c t].freeze
   COMMIT_SHORT_ATTACHED = %w[u S].freeze
 
-  Refusal = Struct.new(:check, :matched)
+  # `help` says why, and what to do instead. The two built-in checks use the texts above.
+  Refusal = Struct.new(:check, :matched, :help)
+
+  # --- Your own refusals ----------------------------------------------------------------------------
+
+  # This is where you do your own enforcement. It gets the words of each command the agent is about to
+  # run, one command at a time, with quotes removed: ["bin/rails", "db:drop"]. Return a Refusal to stop
+  # the command, or nil to let it run. Add a command here only when an agent has done harm with it, and
+  # add a case for it to the test.
+  def self.own_refusal(words)
+    # A real example. Remove the "# " to use it:
+    #
+    # if words.first.to_s.end_with?("rails") && words.any? { |word| word.match?(/\Adb:(drop|reset)/) }
+    #   return Refusal.new("database", words.join(" "), "agents may not delete the database. " \
+    #     "Write a migration, or ask the owner.")
+    # end
+
+    nil
+  end
 
   # --- Reading the command the way the shell does ---------------------------------------------------
 
@@ -313,6 +335,9 @@ module PreBashGuard
     words = program_words(words)
     program = File.basename(words.first.to_s)
     args = words.drop(1)
+    own = own_refusal(words)
+    return own if own
+
     case program
     when "git" then check_git(args)
     when "eval" then skip(args.join(" "), depth + 1)
@@ -477,7 +502,7 @@ begin
   refusal = PreBashGuard.decide(command)
   exit 0 unless refusal
 
-  help = (refusal.check == "secret") ? PreBashGuard::SECRET_HELP : PreBashGuard::SKIP_HELP
+  help = refusal.help || ((refusal.check == "secret") ? PreBashGuard::SECRET_HELP : PreBashGuard::SKIP_HELP)
   refuse("#{refusal.check}-guard: #{help} Matched: `#{refusal.matched.strip}`")
 rescue => e
   refuse("unsafe-command-guard: the hook could not check this command (#{e.class}: #{e.message}), " \
