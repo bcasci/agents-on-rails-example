@@ -6,6 +6,8 @@ A pull request adds its entry under Unreleased.
 
 ## [Unreleased]
 
+- An agent hook refuses a file edit on a branch until the acceptance checklist of the change has a line, and names the file to write it in.
+- An agent hook runs when the agent tries to finish. Its `done?` method is a stub that lets the agent stop, with real checks beside it as commented code.
 - One small feature, so that the examples have code to act on: a page that lists customers, each with the date of its last order, or "No orders yet". It has two models, `Customer` and `Order`, one controller, one page, and tests.
 - A check for repeated queries, on for every test: a test fails when one query runs once per row of a list, and the failure names the query and a likely fix. It uses the Prosopite gem.
 - Three custom Ruby linter rules, run by StandardRB: no `save(validate: false)`, no data change in a migration, and no `sleep` or `skip` in a test. Each has a test, and a message that names the fix and the standard behind it.
