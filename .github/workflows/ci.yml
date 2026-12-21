@@ -32,7 +32,7 @@ jobs:
       - name: Install packages
         run: sudo apt-get update && sudo apt-get install --no-install-recommends -y libvips
 
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           ref: ${{ env.SHA }}
 
@@ -48,7 +48,7 @@ jobs:
       # Each step's output, for reading the exact findings of a failed step.
       - name: Keep the check reports
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: checks
           path: tmp/checks
