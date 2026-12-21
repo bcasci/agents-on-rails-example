@@ -10,6 +10,12 @@ class GeneratorTestCase < Rails::Generators::TestCase
   setup { self.destination_root = Dir.mktmpdir("generators") }
   teardown { FileUtils.remove_entry(destination_root) }
 
+  # A generator refuses the name of a class the app already has. These tests write elsewhere, so a real
+  # Invoice model in the app must not stop them.
+  def run_generator(arguments = [], config = {})
+    super(arguments + ["--skip-collision-check"], config)
+  end
+
   def written_files
     Dir.glob("**/*", File::FNM_DOTMATCH, base: destination_root)
       .select { |path| File.file?(File.join(destination_root, path)) }.sort
