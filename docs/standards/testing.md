@@ -19,6 +19,20 @@ A starting point for the owner to change: the Rails defaults this app uses, writ
 9. A test fails when one query runs once per row of a list. `test/support/repeated_query_check.rb` checks this in every test. Load the data in one query, as the failure suggests, usually with `includes`. Never pause the check or remove it from a test.
 10. The test of a page that lists records has at least two of them, each with its related records. With one, no query repeats, and rule 9 finds nothing.
 
+## Rules with an ID
+
+The test file generator, `bin/rails generate custom:test_file`, cites these two in the files it makes.
+
+<a name="cases"></a>
+### One test for each result that a caller can tell apart
+
+Test one value that a rule accepts and one that it refuses. For a limit, test the value on each side of it. A third value on the same side proves nothing new.
+
+<a name="one-owner"></a>
+### Each rule is tested once, in the test file of the class that decides it
+
+A model's validation is tested in the model's test file. The controller's test only shows what the visitor gets when the model refuses.
+
 ## Decision points
 
 ### Which tier

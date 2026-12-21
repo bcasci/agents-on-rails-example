@@ -1,0 +1,20 @@
+class <%= class_name %> < ApplicationRecord
+  # <%= cite "associations" %>
+<% references.each do |reference| -%>
+  belongs_to :<%= reference.name %><%= ", polymorphic: true" if reference.polymorphic? %>
+<% end -%>
+  # TODO(generator): add each other association like this one, or delete this example.
+  # has_many :notes, dependent: :destroy
+
+  # <%= cite "validations" %>
+  # TODO(generator): write one validation for each thing that must always be true of the data.
+  # validates :<%= example_column %>, presence: true
+
+  # <%= cite "scopes" %>
+  # TODO(generator): write a scope like this one for each query the app needs, or delete this section.
+  # scope :recent, -> { order(created_at: :desc) }
+
+  # <%= cite "callbacks" %>
+  # TODO(generator): add a callback only to change this record's own values, or delete this section.
+  # before_validation :set_defaults
+end
