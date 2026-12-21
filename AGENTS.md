@@ -26,6 +26,7 @@ bin/setup --skip-server    # install gems, turn on the git hooks, set up the dat
 
 ## Every change
 
+- Before your first edit on a branch, write its acceptance checklist in `tmp/changes/<branch>/checklist.md`: one line per result the change must deliver, as `- [ ] <result>`. An agent hook refuses other edits until it has a line. Tick a line when its result is delivered, with the proof after a dash: `- [x] <result> — <test file and test name, or a command and its output>`. Copy the list into the pull request.
 - Before you design or write code, read `docs/standards/INDEX.md` and open each standard the change touches.
 - Build it the Rails way. A design that needs a workaround of the framework is wrong; change the design.
 - Create a migration with `bin/rails g migration <Name>`. Never type a version.

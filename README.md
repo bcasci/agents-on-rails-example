@@ -6,7 +6,7 @@
 > Yours will look different, and that is the idea: you add the last pieces yourself and choose the
 > standards and tools that suit your team. When you are ready to start, follow the blueprint.
 
-This example was built from blueprint **v0.1.0**, the First stage only, on Rails 8.1.
+This example was built from blueprint **v0.1.0**, the First stage and a few parts of the later stages, on Rails 8.1.
 
 It is `rails new` plus the First stage of the blueprint, applied by
 an AI coding agent (Claude Code) that followed the blueprint's `AGENTS.md`. The commits show each
@@ -42,6 +42,8 @@ The blueprint leaves these choices to you. This example made them:
 - `config/ci.rb`: Rails' own `bin/ci` reads the `ci` steps of that list. `.github/workflows/ci.yml` runs `bin/ci` on every pull request and every push to `main`.
 - `.claude/settings.json` and `.claude/hooks/pre-bash-guard.rb`: an agent hook that refuses shell commands that skip the git hooks (such as `git commit --no-verify`) or read the Rails credentials.
 - `test/support/repeated_query_check.rb`: fails every test in which one query runs once per row of a list. To see it, remove `includes(:orders)` from `app/controllers/customers_controller.rb` and run `bin/rails test test/controllers`.
+- `.claude/hooks/pre-edit-acceptance-checklist.rb`: an agent hook that refuses a file edit on a branch until its acceptance checklist, `tmp/changes/<branch>/checklist.md`, has a line.
+- `.claude/hooks/stop-until-done.rb`: an agent hook that runs when the agent tries to finish. Its method `done?` is a stub that always lets the agent stop. Real checks are in it as commented code; uncomment them, or write yours, and it sends the agent back while its work is unfinished.
 - `CLAUDE.md` and `AGENTS.md`: the instructions the agent reads first. `docs/standards/`: the standards it opens for the kind of change it makes.
 - `VERSION` and `CHANGELOG.md`: the current version and what each version holds. When `VERSION` changes on `main`, `.github/workflows/release.yml` creates the tag and the GitHub release.
 
