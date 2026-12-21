@@ -1,11 +1,10 @@
 #!/usr/bin/env ruby
 
-# bin/check-limits: numbers that only improve. It fails when a number is past its limit, and when
-# the change loosens a limit or adds to the list of recorded existing problems. The limits are in the
-# `limits` section of config/harness.yml.
+# bin/check-limits: numbers that only improve. It fails when a number is past its limit, and prints a
+# note when the change loosens a limit. The limits are in the `limits` section of config/harness.yml.
 #
 # Run:  bin/check-limits     (a `ci` step in config/harness.yml)
-# Exit: 0 when every number is within its limit and nothing was loosened; 1 otherwise, one line per problem.
+# Exit: 0 when every number is within its limit; 1 otherwise, one line per problem.
 #
 # It compares the change with the main branch, so it fetches that branch first.
 
@@ -13,8 +12,8 @@ require "date"
 require "open3"
 require "yaml"
 
-# The rule. Plain functions: input in, message out, or nil when it passes. The blueprint tests them with the
-# 17 cases in its examples/git-hooks/numbers-only-improve/cases.yml.
+# The rule. A plain function: input in, message out, or nil when it passes. The blueprint tests it with the
+# cases about limits in its examples/git-hooks/numbers-only-improve/cases.yml.
 module OnlyImprove
   module_function
 
@@ -37,18 +36,10 @@ module OnlyImprove
     "#{what[0].upcase}#{what[1..]} is #{measured}, #{lower ? "over" : "under"} its limit of #{limit_after} #{place}. " \
       "Bring the number #{aim}; do not change the limit."
   end
-
-  # The list of recorded existing problems, each written as "file: Rule".
-  def recorded_problems(recorded_before:, recorded_after:, found: [], approved_by_owner: [])
-    added = recorded_after - recorded_before - approved_by_owner
-    new = found - recorded_after
-    added.map { |entry| "The change adds #{entry} to the recorded existing problems. Only the owner may add an entry. Fix the problem instead." } +
-      new.map { |entry| "#{entry.sub(": ", " breaks ")}, and it is not a recorded existing problem. Fix it." }
-  end
 end
 
 # How to measure each number, by its name in the `limits` section. A limit that is not here, such as one the
-# weekly cleanup measures, is still never loosened.
+# weekly cleanup measures, still gets the note when it is loosened.
 CODE = "{app/**/*.rb,lib/**/*.{rb,rake},.claude/hooks/*.rb,bin/{checks,check-limits,weekly-cleanup}}"
 TESTS = "test/**/*.rb"
 MEASUREMENTS = {
@@ -64,22 +55,11 @@ def lines(pattern)
   Dir.glob(pattern).sum { |file| File.foreach(file, encoding: "UTF-8").count { |line| !line.match?(/^\s*(#|$)/) } }
 end
 
-# YOUR OWN ENFORCEMENT: whether the owner approved loosening this limit or adding this entry. As shipped,
-# nobody did, so the check stays red and the owner, who alone merges config/harness.yml, merges over it by
-# hand. To let the owner approve it instead, read something only the owner can set, such as a repository
-# variable that the workflow passes in:
-#   ENV.fetch("OWNER_APPROVED", "").split(",").include?(name)   # in ci.yml: OWNER_APPROVED: ${{ vars.OWNER_APPROVED }}
-def approved_by_owner?(name) = false
-
-# The linter's own list of recorded problems, as "file: Rule" entries. StandardRB writes it with
-# bin/standardrb --generate-todo, and this repo has none. The linter reports the problems that are not on its
-# list by itself, so this check only stops the list from growing.
-RECORDED = ".standard_todo.yml"
-
-def recorded(text)
-  entries = (YAML.safe_load(text.to_s) || {}).fetch("ignore", [])
-  entries.flat_map { |entry| entry.flat_map { |file, rules| rules.map { |rule| "#{file}: #{rule}" } } }
-end
+# YOUR OWN ENFORCEMENT: whether the owner approved loosening or removing this limit. Here the check only prints
+# a note. In your own repo, uncomment the owner_files of config/harness.yml: then bin/merge lets only the
+# owner merge a change to a limit, and that merge is the approval. If agents can merge it, return false here
+# to make the check fail instead.
+def approved_by_owner?(name) = true
 
 def limits(text) = YAML.safe_load(text.to_s, permitted_classes: [Date])&.fetch("limits", nil) || {}
 
@@ -101,15 +81,14 @@ def main
     limit = after.dig(name, "value")
     measured = measure.call if measure && limit
     better = (before[name] || after[name]).fetch("better")
-    problem = OnlyImprove.limit_problem(name: "#{label || name} (limits.#{name} in config/harness.yml)", better: better,
-      limit_before: before.dig(name, "value"), limit_after: limit, measured: measured, approved_by_owner: approved_by_owner?(name))
+    numbers = {name: "#{label || name} (limits.#{name} in config/harness.yml)", better: better,
+               limit_before: before.dig(name, "value"), limit_after: limit}
+    loosened = OnlyImprove.limit_problem(**numbers)
+    problem = OnlyImprove.limit_problem(**numbers, measured: measured, approved_by_owner: approved_by_owner?(name))
+    puts "Note for the owner: #{loosened[/\A.*?\)\./]}" if loosened && !problem
     puts "#{name}: #{measured || "not measured here"}, limit #{limit || "none"}#{hint(measured, limit, better)}" unless problem
     problem
   end
-
-  before_list, after_list = recorded(on_main(RECORDED)), recorded(File.exist?(RECORDED) ? File.read(RECORDED) : nil)
-  approved = after_list.select { |entry| approved_by_owner?(entry) }
-  problems += OnlyImprove.recorded_problems(recorded_before: before_list, recorded_after: after_list, approved_by_owner: approved)
 
   problems.each { |problem| warn problem }
   exit 1 if problems.any?

@@ -1,6 +1,6 @@
 require "test_helper"
 
-class <%= tested_class %>Test < ActiveSupport::TestCase
+class <%= class_name %>Test < ActiveSupport::TestCase
   # <%= cite "cases" %>
   # TODO(generator): name the fixture or the values that make a valid record.
   test "is valid with the values it needs" do

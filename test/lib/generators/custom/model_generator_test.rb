@@ -31,13 +31,6 @@ class ModelGeneratorTest < GeneratorTestCase
     assert_includes model, "\n  belongs_to :customer\n"
   end
 
-  test "--plain makes a class with no table and its test, and no migration" do
-    run_generator %w[InvoiceTotal --plain]
-
-    assert_equal ["app/models/invoice_total.rb", "test/models/invoice_total_test.rb"], written_files
-    assert_includes content("app/models/invoice_total.rb"), "\nclass InvoiceTotal\n"
-  end
-
   test "a broken rule leaves no file behind" do
     assert_raises(Custom::Generators::RuleCitation::NotFound) do
       WithABrokenRule.new(["Invoice"], {}, destination_root: destination_root)

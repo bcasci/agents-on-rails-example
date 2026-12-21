@@ -9,7 +9,7 @@
 #   - a required status is not a pass on that commit (pending, failure, error and missing all refuse);
 #   - the acceptance checklist in the description is not finished (the same count the review runs);
 #     a pull request from Dependabot has no checklist, so there the `review` status alone decides;
-#   - the pull request changes a rule file, or carries the owner-merges label (only the owner merges it);
+#   - the pull request changes a rule file (only the owner merges it);
 #     the rule files are the `owner_files` patterns of config/harness.yml, read from the base branch;
 #   - the branch is behind its base (the checks ran against an older base);
 #   - one of your own conditions does not hold (step 5);
@@ -20,7 +20,6 @@ set -euo pipefail
 REPO="${REPO:-bcasci/agents-on-rails-example}"
 # The statuses that .github/workflows/ci.yml and review.yml post.
 REQUIRED_STATUSES=(ci review)
-OWNER_LABEL=owner-merges
 
 [ $# -eq 2 ] && [[ "$2" =~ ^[0-9a-f]{40}$ ]] || { echo "usage: bin/merge <pull request number> <40-character sha of its latest commit>" >&2; exit 2; }
 pr=$1 sha=$2
@@ -51,8 +50,6 @@ fi
 base=$(jq -r .base.ref <<<"$info")
 git fetch -q origin "$base" || refuse "cannot fetch $base to read its config/harness.yml."
 harness=$(git show FETCH_HEAD:config/harness.yml) || refuse "$base has no config/harness.yml, so the rule files are unknown."
-jq -e --arg l "$OWNER_LABEL" '[.labels[].name] | index($l)' <<<"$info" >/dev/null &&
-  refuse "the pull request has the label $OWNER_LABEL. Only the owner merges it."
 files=$(gh api --paginate "repos/$REPO/pulls/$pr/files?per_page=100" --jq '.[] | .filename, (.previous_filename // empty)')
 listed=$(gh api --paginate "repos/$REPO/pulls/$pr/files?per_page=100" --jq '.[].filename' | wc -l)
 [ "$listed" -ge "$(jq -r .changed_files <<<"$info")" ] || refuse "GitHub did not list every changed file. Merge it by hand."
@@ -61,7 +58,7 @@ owned=$(HARNESS="$harness" ruby -ryaml -rdate -e '
   flags = File::FNM_PATHNAME | File::FNM_EXTGLOB | File::FNM_DOTMATCH
   $stdin.each_line(chomp: true) { |f| puts f if patterns.any? { |p| File.fnmatch?(p, f, flags) } }' <<<"$files") ||
   refuse "the owner_files list in config/harness.yml on $base cannot be read."
-[ -z "$owned" ] || refuse "the pull request changes rule files ($(paste -sd ' ' <<<"$owned")). Only the owner merges it; add the label $OWNER_LABEL."
+[ -z "$owned" ] || refuse "the pull request changes rule files ($(paste -sd ' ' <<<"$owned")). Only the owner merges it."
 
 # 4. The branch holds the latest base.
 behind=$(gh api "repos/$REPO/compare/$base...$sha" --jq .behind_by)

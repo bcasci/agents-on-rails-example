@@ -47,8 +47,7 @@ class PreWriteGeneratorsTest < ActiveSupport::TestCase
 
     {
       "app/models/invoice.rb" => "custom:model",
-      "test/models/invoice_test.rb" => "custom:test_file",
-      "test/controllers/invoices_controller_test.rb" => "custom:test_file"
+      "test/models/invoice_test.rb" => "custom:test_file"
     }.each do |path, generator|
       message, status = write_file(path)
 

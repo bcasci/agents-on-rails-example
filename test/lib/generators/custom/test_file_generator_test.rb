@@ -5,16 +5,11 @@ class TestFileGeneratorTest < GeneratorTestCase
   tests Custom::Generators::TestFileGenerator
 
   {
-    ["Invoice", "--type=model"] => ["test/models/invoice_test.rb", "class InvoiceTest < ActiveSupport::TestCase"],
-    ["InvoiceTotal", "--type=plain"] =>
-      ["test/models/invoice_total_test.rb", "class InvoiceTotalTest < ActiveSupport::TestCase"],
-    ["Orders", "--type=controller"] =>
-      ["test/controllers/orders_controller_test.rb", "class OrdersControllerTest < ActionDispatch::IntegrationTest"],
-    ["Admin::OrdersController", "--type=controller"] =>
-      ["test/controllers/admin/orders_controller_test.rb", "class Admin::OrdersControllerTest < ActionDispatch::IntegrationTest"]
-  }.each do |arguments, (path, class_line)|
-    test "#{arguments.join(" ")} makes #{path}" do
-      run_generator arguments
+    "Invoice" => ["test/models/invoice_test.rb", "class InvoiceTest < ActiveSupport::TestCase"],
+    "Billing::Invoice" => ["test/models/billing/invoice_test.rb", "class Billing::InvoiceTest < ActiveSupport::TestCase"]
+  }.each do |name, (path, class_line)|
+    test "#{name} makes #{path}" do
+      run_generator [name]
 
       assert_equal [path], written_files
       assert_includes content(path), class_line
@@ -26,10 +21,10 @@ class TestFileGeneratorTest < GeneratorTestCase
   end
 
   test "a test file that exists is left alone" do
-    run_generator ["Invoice", "--type=model"]
+    run_generator ["Invoice"]
     File.write(File.join(destination_root, "test/models/invoice_test.rb"), "mine")
 
-    assert_includes refused_generator(["Invoice", "--type=model"]), "already exists. Edit that file"
+    assert_includes refused_generator(["Invoice"]), "already exists. Edit that file"
     assert_equal "mine", content("test/models/invoice_test.rb")
   end
 end

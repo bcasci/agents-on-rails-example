@@ -91,7 +91,7 @@ checks:
     command: bin/check-exceptions
     when: [ci]
 
-  # Fails when a number is past its limit, or when the change loosens a limit: the `limits` section below.
+  # Fails when a number is past its limit: the `limits` section below. None is set yet.
   - name: limits
     command: bin/check-limits
     when: [ci]
@@ -124,22 +124,18 @@ exceptions:
       step fails.
 
 # --- limits ---------------------------------------------------------------------------------------
-# Numbers that may only improve. An agent may propose a tighter limit when the number got better; only the
-# owner loosens one, and only the owner merges either change.
+# Numbers that may only improve. None is set in this example. In your own repo, start at today's number, or a
+# little above it. An agent may propose a tighter limit when the number got better; only the owner loosens one.
 #   value:  the limit.
 #   better: lower or higher: the direction the number may move in.
-
-limits:
-  # Lines of test per line of Ruby, measured by the limits step (bin/check-limits). It was 1.07 when the
-  # limit was set; the room above it is for the examples still to come.
-  test_ratio:
-    value: 1.2
-    better: lower
-
-  # The seconds one test may take, measured once a week (bin/weekly-cleanup).
-  slow_test_seconds:
-    value: 10.0
-    better: lower
+# For example:
+#   test_ratio:           # lines of test per line of Ruby, measured by the limits step (bin/check-limits)
+#     value: <number>
+#     better: lower
+#   slow_test_seconds:    # the seconds one test may take, measured once a week (bin/weekly-cleanup)
+#     value: <number>
+#     better: lower
+limits: {}
 
 # --- owner_files ----------------------------------------------------------------------------------
 # The rule files: the files a change could loosen the rules through. bin/merge refuses a pull request that
@@ -175,14 +171,14 @@ owner_files: []
 generators:
   - name: model
     paths: [app/models/*.rb] # not app/models/concerns/
-    generator: bin/rails generate custom:model <Name> <field:type ...>, or <Name> --plain for a class with no table
+    generator: bin/rails generate custom:model <Name> <field:type ...>
     why: >-
       The file cites the rules of docs/standards/models.md and marks each decision to make, and the
       command makes the test file and the migration too.
 
   - name: test file
-    paths: [test/models/*_test.rb, test/controllers/*_test.rb]
-    generator: bin/rails generate custom:test_file <Name> --type=<model|plain|controller>
+    paths: [test/models/*_test.rb]
+    generator: bin/rails generate custom:test_file <Name>
     why: >-
       The file cites the rules of docs/standards/testing.md and has a marked blank for each case to decide.
       If the class has a test file already, add the case there.

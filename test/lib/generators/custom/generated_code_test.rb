@@ -1,6 +1,5 @@
 require_relative "generator_test_case"
 require_relative "../../../../lib/generators/custom/model/model_generator"
-require_relative "../../../../lib/generators/custom/linter_rule/linter_rule_generator"
 
 # What the generators make works in this app as it is: the migration runs, the model loads and saves,
 # and the linter accepts every file. The migration runs inside the test's transaction, so it is undone.
@@ -20,12 +19,9 @@ class GeneratedCodeTest < GeneratorTestCase
   test "the linter accepts every Ruby file the generators make" do
     self.class.tests Custom::Generators::ModelGenerator
     run_generator %w[GeneratedReceipt customer:references total_cents:integer]
-    run_generator %w[GeneratedTotal --plain]
-    self.class.tests Custom::Generators::LinterRuleGenerator
-    run_generator %w[NoDefaultScope --rule=docs/standards/models.md#scopes]
 
     files = written_files.grep(/\.rb\z/)
-    assert_equal 7, files.size
+    assert_equal 3, files.size
     files.each do |path|
       output, status = Open3.capture2e("bin/standardrb", "--stdin", path, stdin_data: content(path), chdir: Rails.root.to_s)
       assert_predicate status, :success?, "#{path}: #{output}"

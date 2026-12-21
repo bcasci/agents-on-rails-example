@@ -12,7 +12,6 @@ When you finish, the app has a new table, a model that follows `docs/standards/m
 - Read `docs/standards/models.md`, `docs/standards/migrations.md` and `docs/standards/testing.md`.
 - Write the acceptance checklist, as `AGENTS.md` says. An agent hook refuses your edits until it has a line.
 - Look in `app/models/` for a model that already holds this data. If there is one, change it instead; this skill is only for a new model.
-- If the class needs no table, run `bin/rails generate custom:model OrderTotal --plain` with your class's name instead of the command in step 1, and skip steps 2, 4 and 5.
 
 ## Steps
 

@@ -5,6 +5,7 @@
 # add its file under `require` and its entry below.
 require:
   - ./lib/rubocop/cop/custom/no_validate_false.rb
+  - ./lib/rubocop/cop/custom/no_default_scope.rb
   - ./lib/rubocop/cop/custom/no_data_change_in_migration.rb
   - ./lib/rubocop/cop/custom/no_sleep_or_skip_in_test.rb
 
@@ -16,6 +17,13 @@ Custom/NoValidateFalse:
     - "app/**/*.rb"
     - "lib/**/*.rb"
     - "lib/**/*.rake"
+
+Custom/NoDefaultScope:
+  Description: "A model has no default_scope."
+  Enabled: true
+  Severity: error
+  Include:
+    - "app/models/**/*.rb"
 
 Custom/NoDataChangeInMigration:
   Description: "A migration changes the schema, never the data."
