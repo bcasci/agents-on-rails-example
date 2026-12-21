@@ -1,6 +1,12 @@
-# proofapp
+# agents-on-rails-example
 
-No product features yet: this is a new Rails 8.1 app. The owner will describe what it does and who uses it here.
+This repo is an example, not a product. It is a new Rails 8.1 app with
+[agents-on-rails-blueprint](https://github.com/bcasci/agents-on-rails-blueprint) applied to it. `README.md` names
+the blueprint version. The app is called `Proofapp` in the code.
+
+- Do not add product features. Change this repo to match a new blueprint version, to fix a fault, or to upgrade Ruby or a gem.
+- When a check, a hook or a rule here should work differently, change the blueprint first, then this repo.
+- If you are setting up another Rails app, do not copy this repo. Follow the blueprint's `AGENTS.md`.
 
 Stack: Rails 8.1 on Ruby 3.3, SQLite, with Solid Queue (jobs), Solid Cache and Solid Cable on SQLite too.
 Server-rendered HTML with Propshaft; no JavaScript bundler, no Turbo or Stimulus yet. Tests are Minitest

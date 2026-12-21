@@ -1,13 +1,13 @@
 # agents-on-rails-example
 
-This repository is one possible result of applying
+This is an example app, not a product. It is one possible result of applying
 [agents-on-rails-blueprint](https://github.com/bcasci/agents-on-rails-blueprint) **v0.1.0**
 (the First stage only) to a new Rails 8.1 app. It is not a template. Read it to see what the
 blueprint's steps look like in a real repository, then make your own choices in your own repo.
 
 The app has no product features. It is `rails new` plus the First stage of the blueprint, applied by
 an AI coding agent (Claude Code) that followed the blueprint's `AGENTS.md`. The commits show each
-step in order.
+step in order. It changes when the blueprint does, or for fixes and upgrades, not to add features.
 
 This repository's version matches the blueprint's: tag `v0.1.0` here was built from tag `v0.1.0` there.
 
