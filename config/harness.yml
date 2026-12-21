@@ -1,6 +1,15 @@
-# config/checks.yml: the one list of every check this repo runs. bin/checks reads it, the git hooks
-# (.githooks/) run its commit and push steps, and bin/ci (through config/ci.rb) runs its ci steps,
-# locally and in GitHub Actions. Add a check by adding a step here; the hooks and the workflow need no change.
+# config/harness.yml: the settings of this repo's harness, the checks and rules that steer the agent,
+# in one file. Tools that have their own settings file keep it where the tool expects it:
+# .standard.yml, .claude/settings.json, .github/workflows/ci.yml.
+#
+# The whole file is a rule file: an agent may propose a change, such as a new check, and the owner
+# merges it. This app has applied the blueprint's First stage, so the file has one section, checks.
+# The later stages add limits, exceptions, owner_files and generators (see the blueprint's starter).
+
+# --- checks ---------------------------------------------------------------------------------------
+# The one list of every check this repo runs. bin/checks reads it, the git hooks (.githooks/) run its
+# commit and push steps, and bin/ci (through config/ci.rb) runs its ci steps, locally and in GitHub
+# Actions. Add a check by adding a step here; the hooks and the workflow need no change.
 #
 # Each step:
 #   name:      a short name. Its output goes to tmp/checks/<name>.<format> or tmp/checks/<name>.log.
@@ -15,7 +24,7 @@
 #   fail_fast: optional. true stops the run when this step fails. Otherwise every step runs, and the
 #              run fails at the end.
 
-steps:
+checks:
   # Installs gems and prepares the databases. Every later step needs it, so a failure stops the run.
   - name: setup
     command: bin/setup --skip-server

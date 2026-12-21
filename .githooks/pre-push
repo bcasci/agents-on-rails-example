@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# .githooks/pre-push: runs the `push` steps of config/checks.yml on every commit being pushed. A rebase
+# .githooks/pre-push: runs the `push` steps of config/harness.yml on every commit being pushed. A rebase
 # or a merge creates commits without running pre-commit, so the push checks them. git passes the
 # pushed branches on standard input, and bin/checks reads them.
 # bin/setup and the Claude Code SessionStart hook (.claude/settings.json) turn it on.

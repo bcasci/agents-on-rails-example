@@ -1,5 +1,5 @@
 # .github/workflows/ci.yml: runs bin/ci on every push to a pull request and posts one status, named
-# "ci", on the pull request's latest commit. The list of checks is config/checks.yml, not this file.
+# "ci", on the pull request's latest commit. The list of checks is in config/harness.yml, not this file.
 name: ci
 
 on:
