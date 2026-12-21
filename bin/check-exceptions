@@ -100,8 +100,9 @@ module TurnedOff
   end
 end
 
+# Every file that git does not ignore, except vendor/: in GitHub Actions, setup-ruby installs the gems there.
 def files
-  output, status = Open3.capture2("git", "ls-files", "-z", "--cached", "--others", "--exclude-standard")
+  output, status = Open3.capture2("git", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", ".", ":!vendor")
   abort "check-exceptions: git could not list the files. Run it inside the repo." unless status.success?
   output.split("\0").uniq.select { |path| File.file?(path) }
 end

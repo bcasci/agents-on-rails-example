@@ -91,6 +91,11 @@ class CheckExceptionsTest < ActiveSupport::TestCase
     assert_passes
   end
 
+  test "it leaves out the code of gems, which CI installs in vendor" do
+    write "vendor/bundle/gems/some_gem.rb", "# rubocop:disable all\n"
+    assert_passes
+  end
+
   private
 
   def entry(changes = {})

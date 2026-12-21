@@ -3,8 +3,8 @@
 # .standard.yml, .claude/settings.json, .github/workflows/ci.yml.
 #
 # The whole file is a rule file: an agent may propose a change, such as a new check, and the owner
-# merges it. It has two sections, checks and generators. The blueprint's starter also has limits,
-# exceptions and owner_files, for its later stages.
+# merges it. It has three sections: checks, exceptions and generators. The blueprint's starter also has
+# limits and owner_files, for its later stages.
 
 # --- checks ---------------------------------------------------------------------------------------
 # The one list of every check this repo runs. bin/checks reads it, the git hooks (.githooks/) run its
