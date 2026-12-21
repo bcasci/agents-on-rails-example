@@ -1,0 +1,9 @@
+# Invented customers. Two have several orders, so a page that queries once per customer is caught.
+ada:
+  name: Ada Example
+
+ben:
+  name: Ben Example
+
+no_orders:
+  name: Cleo Example

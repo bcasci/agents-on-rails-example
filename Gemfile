@@ -54,4 +54,7 @@ group :test do
   # Use system testing [https://guides.rubyonrails.org/testing.html#system-testing]
   gem "capybara"
   gem "selenium-webdriver"
+
+  # Fails a test that runs the same query once per row of a list [https://github.com/charkost/prosopite]
+  gem "prosopite"
 end

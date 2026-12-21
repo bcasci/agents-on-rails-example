@@ -6,6 +6,15 @@ A pull request adds its entry under Unreleased.
 
 ## [Unreleased]
 
+- A pull request template that holds the acceptance checklist, a script that says whether every line of it is ticked, and `REVIEW.md`, which says which problems block a merge.
+- An agent hook refuses a file edit on a branch until the acceptance checklist of the change has a line, and names the file to write it in.
+- An agent hook runs when the agent tries to finish. Its `done?` method is a stub that lets the agent stop, with real checks beside it as commented code.
+- Three generators: `custom:model`, `custom:test_file` and `custom:linter_rule`. The files they make cite the rules in `docs/standards/` and mark each decision the agent must still make. A citation of a rule that does not exist stops the generator before it writes a file. `bin/check-generator-todos` fails while a mark remains.
+- An agent hook that refuses a new file written by hand when `config/harness.yml` lists its kind under `generators`.
+- The hook that refuses unsafe commands has a marked place for a repo's own refusals.
+- `models.md` has rules for associations, scopes and callbacks, and its rules have IDs that code can cite. Two rules in `testing.md` have one too.
+- One small feature, so that the examples have code to act on: a page that lists customers, each with the date of its last order, or "No orders yet". It has two models, `Customer` and `Order`, one controller, one page, and tests.
+- A check for repeated queries, on for every test: a test fails when one query runs once per row of a list, and the failure names the query and a likely fix. It uses the Prosopite gem.
 - Three custom Ruby linter rules, run by StandardRB: no `save(validate: false)`, no data change in a migration, and no `sleep` or `skip` in a test. Each has a test, and a message that names the fix and the standard behind it.
 - Two custom ERB linter rules, for Herb: no text typed into a view, and no `if`, `unless` or `case` in an output tag. They are tested the same way.
 - Three new standards explain the rules: `models.md`, `migrations.md` and `views.md`. `testing.md` has three new rules.

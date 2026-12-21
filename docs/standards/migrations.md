@@ -17,7 +17,7 @@ Use three changes: add the column, which may be empty; run the task that fills i
 
 ## Example
 
-There is no app code yet. This is the shape of the rules above:
+The code below is invented, and is not in this app. It shows the shape of the rules above:
 
 ```ruby
 # lib/tasks/data.rake
