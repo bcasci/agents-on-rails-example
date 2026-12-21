@@ -26,11 +26,12 @@ bin/setup --skip-server    # install gems, turn on the git hooks, set up the dat
 
 ## Every change
 
-- Before your first edit on a branch, write its acceptance checklist in `tmp/changes/<branch>/checklist.md`: one line per result the change must deliver, as `- [ ] <result>`. An agent hook refuses other edits until it has a line. Tick a line when its result is delivered, with the proof after a dash: `- [x] <result> — <test file and test name, or a command and its output>`. Copy the list into the pull request.
+- Before your first edit on a branch, write its acceptance checklist in `tmp/changes/<branch>/checklist.md`: one line per result the change must deliver, as `- [ ] <result>`. An agent hook refuses other edits until it has a line. Tick a line when its result is delivered, with the proof after a dash: `- [x] <result> — <test file and test name, or a command and its output>`. Copy the list into the pull request, between the two marker comments of `.github/pull_request_template.md`. Use that template for the description: GitHub adds it only on its website.
 - Before you design or write code, read `docs/standards/INDEX.md` and open each standard the change touches.
 - Build it the Rails way. A design that needs a workaround of the framework is wrong; change the design.
 - Create a migration with `bin/rails g migration <Name>`. Never type a version.
 - While you work, run the tests of what you changed (`bin/rails test <file>`). The commit and push hooks run their steps of the `checks` section of `config/harness.yml`. CI runs every check on each push to a pull request; when a step fails there, repeat it here with `bin/checks ci NAME` (or `bin/ci`), fix it and push again.
+- Before you push, review your own change against `REVIEW.md` and fix what blocks.
 - The git hooks in `.githooks/` run the commit and push steps of `config/harness.yml`. Never skip them: fix what they report. An agent hook refuses `--no-verify`, `git commit -n` and changes of `core.hooksPath`.
 - `config/harness.yml` holds the settings of these checks. Propose a change to it, such as a new check, in its own pull request; only the owner merges it.
 - Never read, print or edit the Rails credentials or their keys (`config/master.key`, `RAILS_MASTER_KEY`, `credentials:show`). Ask the owner. An agent hook refuses these commands.

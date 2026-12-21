@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# count-checklist: is the acceptance checklist in a pull request description finished?
+# It reads only the lines between the two markers below, each alone on its line, and counts
+# checkbox lines: after an optional indent, "-" or "*", a space, then "[ ]" (unticked) or "[x]"/"[X]"
+# (ticked). The acceptance checklist hook (.claude/hooks/pre-edit-acceptance-checklist.rb) counts the same
+# lines. No AI model runs.
+#
+# The markers are the ones in .github/pull_request_template.md.
+#
+# Run:  count-checklist <file>     (a file holding the pull request description; - reads standard input)
+# Exit: 0 when the checklist exists, at least one line is ticked and none is unticked; 1 otherwise, with the reason.
+set -uo pipefail
+start='<!-- checklist:start -->'
+end='<!-- checklist:end -->'
+
+text=$(cat "$1") || exit 2
+block=$(sed -n "/^${start}[[:space:]]*\$/,/^${end}[[:space:]]*\$/p" <<<"$text")
+[ -n "$block" ] || { echo "The description has no acceptance checklist. Add it between $start and $end."; exit 1; }
+
+open=$(grep -cE '^[[:space:]]*[-*] \[ \]' <<<"$block")
+ticked=$(grep -cE '^[[:space:]]*[-*] \[[xX]\]' <<<"$block")
+if [ "$open" -gt 0 ]; then
+  first=$(grep -m1 -E '^[[:space:]]*[-*] \[ \]' <<<"$block" | sed -E 's/^[[:space:]]+//')
+  echo "$open line(s) not ticked, first: $first. Deliver it and tick it with proof, or remove it with a reason."
+  exit 1
+fi
+[ "$ticked" -gt 0 ] || { echo "No line of the acceptance checklist is ticked."; exit 1; }
+echo "All $ticked lines ticked."
