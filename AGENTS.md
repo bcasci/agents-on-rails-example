@@ -9,8 +9,9 @@ Authorization will use Pundit; it is not installed yet.
 
 ```bash
 bin/dev                    # start the app (bin/rails server)
-bin/ci                     # every check, the same command CI runs; the list is config/checks.yml.
-                           # Each step's findings are in tmp/checks/<step>.*; pass or fail is the exit code
+bin/ci                     # the CI run: every check, the command CI runs; the list is config/checks.yml.
+                           # Run it to repeat a CI failure. Each step's findings are in tmp/checks/<step>.*
+bin/checks ci NAME         # repeat only the CI step NAME that failed
 bin/rails test             # the tests; run them directly, never piped (| tail, | head): pass or fail is the exit code
 bin/standardrb --fix       # fix style automatically
 bin/setup --skip-server    # install gems, turn on the git hooks, set up the database (bin/rails db:prepare)
@@ -21,7 +22,7 @@ bin/setup --skip-server    # install gems, turn on the git hooks, set up the dat
 - Before you design or write code, read `docs/standards/INDEX.md` and open each standard the change touches.
 - Build it the Rails way. A design that needs a workaround of the framework is wrong; change the design.
 - Create a migration with `bin/rails g migration <Name>`. Never type a version.
-- Run `bin/ci` before you push, and fix every failed step it names.
+- While you work, run the tests of what you changed (`bin/rails test <file>`). The commit and push hooks run their steps of `config/checks.yml`. CI runs every check on each push to a pull request; when a step fails there, repeat it here with `bin/checks ci NAME` (or `bin/ci`), fix it and push again.
 - The git hooks in `.githooks/` run the commit and push steps of `config/checks.yml`. Never skip them: fix what they report. An agent hook refuses `--no-verify`, `git commit -n` and changes of `core.hooksPath`.
 - Never read, print or edit the Rails credentials or their keys (`config/master.key`, `RAILS_MASTER_KEY`, `credentials:show`). Ask the owner. An agent hook refuses these commands.
 - No rule for private data is set yet: the app stores no customer data. The owner adds that rule with the first model that holds it.
