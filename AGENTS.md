@@ -1,6 +1,12 @@
-# proofapp
+# agents-on-rails-example
 
-No product features yet: this is a new Rails 8.1 app. The owner will describe what it does and who uses it here.
+This repo is an example, not a product. It is a new Rails 8.1 app with
+[agents-on-rails-blueprint](https://github.com/bcasci/agents-on-rails-blueprint) applied to it. `README.md` names
+the blueprint version. The app is called `Proofapp` in the code.
+
+- Do not add product features. Change this repo to match a new blueprint version, to fix a fault, or to upgrade Ruby or a gem.
+- When a check, a hook or a rule here should work differently, change the blueprint first, then this repo.
+- If you are setting up another Rails app, do not copy this repo. Follow the blueprint's `AGENTS.md`.
 
 Stack: Rails 8.1 on Ruby 3.3, SQLite, with Solid Queue (jobs), Solid Cache and Solid Cable on SQLite too.
 Server-rendered HTML with Propshaft; no JavaScript bundler, no Turbo or Stimulus yet. Tests are Minitest
@@ -27,3 +33,11 @@ bin/setup --skip-server    # install gems, turn on the git hooks, set up the dat
 - `config/harness.yml` holds the settings of these checks. Propose a change to it, such as a new check, in its own pull request; only the owner merges it.
 - Never read, print or edit the Rails credentials or their keys (`config/master.key`, `RAILS_MASTER_KEY`, `credentials:show`). Ask the owner. An agent hook refuses these commands.
 - No rule for private data is set yet: the app stores no customer data. The owner adds that rule with the first model that holds it.
+
+## Releases
+
+The file `VERSION` holds the current version. On every push to `main`, `.github/workflows/release.yml` reads it. If that version has no git tag yet, the workflow waits for CI to pass on that commit, then creates the tag and the GitHub release. Never create a tag or a release by hand.
+
+- This app releases the same version number as [agents-on-rails-blueprint](https://github.com/bcasci/agents-on-rails-blueprint), and it releases first. "Releasing a version" in the blueprint's `docs/agents/maintain-this-repo.md` says when to release and how to pick the number.
+- The release pull request changes `VERSION`, changes the blueprint version the README names, and moves the entries under `## [Unreleased]` in `CHANGELOG.md` to a new heading such as `## [0.2.0] - 2027-01-15`. Those entries become the release notes.
+- After the merge, read the result of the `release` workflow and confirm that the release exists.

@@ -1,13 +1,13 @@
 # agents-on-rails-example
 
-This repository is one possible result of applying
+This is an example app, not a product. It is one possible result of applying
 [agents-on-rails-blueprint](https://github.com/bcasci/agents-on-rails-blueprint) **v0.1.0**
 (the First stage only) to a new Rails 8.1 app. It is not a template. Read it to see what the
 blueprint's steps look like in a real repository, then make your own choices in your own repo.
 
 The app has no product features. It is `rails new` plus the First stage of the blueprint, applied by
 an AI coding agent (Claude Code) that followed the blueprint's `AGENTS.md`. The commits show each
-step in order.
+step in order. It changes when the blueprint does, or for fixes and upgrades, not to add features.
 
 This repository's version matches the blueprint's: tag `v0.1.0` here was built from tag `v0.1.0` there.
 
@@ -29,9 +29,10 @@ The blueprint leaves these choices to you. This app made them:
 - `config/harness.yml`: the settings of the checks that steer the agent, in one file only the owner changes. Its `checks` section is the one list of every check, and when each runs (commit, push, CI).
 - `bin/checks`: runs the steps of that list for one moment: `bin/checks commit`, `bin/checks push`, `bin/checks ci`.
 - `.githooks/pre-commit` and `.githooks/pre-push`: git hooks that call `bin/checks`. `bin/setup` turns them on.
-- `config/ci.rb`: Rails' own `bin/ci` reads the `ci` steps of that list. `.github/workflows/ci.yml` runs `bin/ci` on every pull request.
+- `config/ci.rb`: Rails' own `bin/ci` reads the `ci` steps of that list. `.github/workflows/ci.yml` runs `bin/ci` on every pull request and every push to `main`.
 - `.claude/settings.json` and `.claude/hooks/pre-bash-guard.rb`: an agent hook that refuses shell commands that skip the git hooks (such as `git commit --no-verify`) or read the Rails credentials.
 - `CLAUDE.md` and `AGENTS.md`: the instructions the agent reads first. `docs/standards/`: the first two standards.
+- `VERSION` and `CHANGELOG.md`: the current version and what each version holds. When `VERSION` changes on `main`, `.github/workflows/release.yml` creates the tag and the GitHub release.
 
 ## Try a refused commit in a minute
 
