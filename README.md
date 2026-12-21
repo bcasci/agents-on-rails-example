@@ -53,6 +53,11 @@ The blueprint leaves these choices to you. This example made them:
 - `REVIEW.md`: which problems block a merge, for the agent that reviews a change.
 - `VERSION` and `CHANGELOG.md`: the current version and what each version holds. When `VERSION` changes on `main`, `.github/workflows/release.yml` creates the tag and the GitHub release.
 
+## A skill, and instructions for one folder
+
+- [.claude/skills/add-a-model/SKILL.md](.claude/skills/add-a-model/SKILL.md) is a skill: saved steps for a task that repeats. Claude Code shows the agent its description, and loads the steps when someone asks for a new model. It starts from the model generator below, then says how to fill in the blanks and how to tell it worked.
+- [app/models/AGENTS.md](app/models/AGENTS.md) is a short checklist for a change in that folder. It points to [models.md](docs/standards/models.md) for the rules. `CLAUDE.md` beside it is a link to it, because Claude Code loads a folder's `CLAUDE.md` when it reads or edits a file there.
+
 ## Our own generators
 
 A generator can give the agent a file that already follows your rules. This repo has three, in
