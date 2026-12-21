@@ -3,8 +3,8 @@
 # .standard.yml, .claude/settings.json, .github/workflows/ci.yml.
 #
 # The whole file is a rule file: an agent may propose a change, such as a new check, and the owner
-# merges it. It has two sections, checks and generators. The blueprint's starter also has limits,
-# exceptions and owner_files, for its later stages.
+# merges it. It has three sections: checks, exceptions and generators. The blueprint's starter also has
+# limits and owner_files, for its later stages.
 
 # --- checks ---------------------------------------------------------------------------------------
 # The one list of every check this repo runs. bin/checks reads it, the git hooks (.githooks/) run its
@@ -85,12 +85,40 @@ checks:
     files: ["*", ".*"]
     when: [commit, ci]
 
+  # Fails when a comment turns off one of our custom linter rules with no approved exception, and when an
+  # exception is past its end date: the `exceptions` section below. It runs only in CI: at commit, one
+  # exception past its date would stop all work until the owner renews it.
+  - name: exceptions
+    command: bin/check-exceptions
+    when: [ci]
+
   # The system tests that the generated workflow ran. Left out while test/system/ does not exist:
   # bin/rails test:system fails with a LoadError when the folder is missing. Turn it on with the
   # first system test, and add the Chrome setup to .github/workflows/ci.yml.
   # - name: system-tests
   #   command: bin/rails db:test:prepare test:system
   #   when: [ci]
+
+# --- exceptions -----------------------------------------------------------------------------------
+# Findings kept on purpose, each until a date. Only the owner approves one. Two scripts read this list:
+#   - The `exceptions` step above, bin/check-exceptions. An entry approves the comment that turns one custom
+#     linter rule off in one file. The step fails when the comment has no entry, and when any entry has no
+#     reason, has no end date, is past it, or ends more than 90 days ahead.
+#   - The weekly cleanup, bin/weekly-cleanup. It leaves the finding out of its issue through the end date.
+#
+# Each entry:
+#   check:   the custom linter rule, or the weekly cleanup's check, as its finding names it.
+#   subject: the file, or the weekly finding's place, as the finding gives it.
+#   reason:  one line on why it stays.
+#   until:   the last day it holds, at most 90 days ahead.
+
+exceptions:
+  - check: Custom/NoSleepOrSkipInTest
+    subject: test/herb/custom_herb_rules_test.rb
+    reason: >-
+      Someone without Node can still run the other tests. In CI nothing is skipped: without Node, the herb
+      step fails.
+    until: 2027-03-20
 
 # --- generators -----------------------------------------------------------------------------------
 # The kinds of new files that must come from a generator. The agent hook that runs before a file is
