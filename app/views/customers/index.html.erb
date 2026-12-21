@@ -1,0 +1,24 @@
+<h1><%= t(".title") %></h1>
+
+<table>
+  <thead>
+    <tr>
+      <th scope="col"><%= t(".name") %></th>
+      <th scope="col"><%= t(".last_order") %></th>
+    </tr>
+  </thead>
+  <tbody>
+    <% @customers.each do |customer| %>
+      <tr id="<%= dom_id(customer) %>">
+        <td><%= customer.name %></td>
+        <td>
+          <% if customer.last_order_on %>
+            <%= l(customer.last_order_on, format: :long) %>
+          <% else %>
+            <%= t(".no_orders") %>
+          <% end %>
+        </td>
+      </tr>
+    <% end %>
+  </tbody>
+</table>

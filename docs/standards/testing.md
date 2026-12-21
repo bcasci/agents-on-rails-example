@@ -27,7 +27,7 @@ A starting point for the owner to change: the Rails defaults this app uses, writ
 
 ## Example
 
-There is no app code yet. This is the shape of a model test here:
+The code below is invented, and is not in this app. It shows the shape of a model test here:
 
 ```ruby
 require "test_helper"

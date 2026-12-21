@@ -4,7 +4,8 @@
 [agents-on-rails-blueprint](https://github.com/bcasci/agents-on-rails-blueprint) to a new Rails 8.1 repo might look
 like. `README.md` names the blueprint version. The Rails module in the code is named `Proofapp`.
 
-- Do not add product features. Change this repo to match a new blueprint version, to fix a fault, or to upgrade Ruby or a gem.
+- It has one small feature, a page that lists customers with the date of their last order. It exists only so that the examples (tests, linter rules, generators) have code to act on.
+- Do not add any other product feature. Change this repo to match a new blueprint version, to fix a fault, or to upgrade Ruby or a gem.
 - When a check, a hook or a rule here should work differently, change the blueprint first, then this repo.
 - If you are setting up another Rails repo, do not copy this one. Follow the blueprint's `AGENTS.md`, and choose standards and tools that suit that repo.
 
@@ -32,7 +33,7 @@ bin/setup --skip-server    # install gems, turn on the git hooks, set up the dat
 - The git hooks in `.githooks/` run the commit and push steps of `config/harness.yml`. Never skip them: fix what they report. An agent hook refuses `--no-verify`, `git commit -n` and changes of `core.hooksPath`.
 - `config/harness.yml` holds the settings of these checks. Propose a change to it, such as a new check, in its own pull request; only the owner merges it.
 - Never read, print or edit the Rails credentials or their keys (`config/master.key`, `RAILS_MASTER_KEY`, `credentials:show`). Ask the owner. An agent hook refuses these commands.
-- No rule for private data is set yet: this repo stores no customer data. The owner adds that rule with the first model that holds it.
+- No rule for private data is set yet: this repo stores no real customer data; the customers in the fixtures and seeds are invented. The owner adds that rule with the first model that holds it.
 
 ## Releases
 

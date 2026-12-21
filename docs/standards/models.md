@@ -17,7 +17,7 @@ Do not give it `on: :create` or `on: :update`. A save with a named context skips
 
 ## Example
 
-There is no app code yet. This is the shape of the rules above:
+The code below is invented, and is not in this app. It shows the shape of the rules above:
 
 ```ruby
 class Customer < ApplicationRecord

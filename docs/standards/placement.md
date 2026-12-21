@@ -22,7 +22,7 @@ Start with a method on the model that owns the data. Move it to its own class in
 
 ## Example
 
-There is no app code yet. This is the shape of the rule above:
+The code below is invented, and is not in this app. It shows the shape of the rule above:
 
 ```ruby
 # app/controllers/projects_controller.rb: the controller calls the model's rule.
