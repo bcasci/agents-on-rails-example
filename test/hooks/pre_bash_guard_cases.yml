@@ -224,6 +224,52 @@ cases:
       command: git commit -m "explain why --no-verify is refused"
     expected:
       decision: allow
+  - name: a skip after a shell keyword
+    input:
+      command: if true; then git commit -n -m wip; fi
+    expected:
+      decision: refuse
+      message: skip
+  - name: a skip in a loop
+    input:
+      command: for i in 1 2; do git push --no-verify; done
+    expected:
+      decision: refuse
+      message: skip
+  - name: a skip in braces
+    input:
+      command: "{ git commit -n -m wip; }"
+    expected:
+      decision: refuse
+      message: skip
+  - name: a skip after an exclamation mark
+    input:
+      command: "! git commit -n -m wip"
+    expected:
+      decision: refuse
+      message: skip
+  - name: a skip after timeout
+    input:
+      command: timeout -k 5 60 git commit --no-verify -m wip
+    expected:
+      decision: refuse
+      message: skip
+  - name: a skip after nice with a value
+    input:
+      command: nice -n 5 git commit --no-verify -m wip
+    expected:
+      decision: refuse
+      message: skip
+  - name: a commit after a shell keyword
+    input:
+      command: if true; then git commit -m wip; fi
+    expected:
+      decision: allow
+  - name: the tests after timeout
+    input:
+      command: timeout 600 bin/rails test
+    expected:
+      decision: allow
 
   # This repo: more ways to run the same skip, and reads that stay allowed
   - name: a skip inside backticks
