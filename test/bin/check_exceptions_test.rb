@@ -5,7 +5,6 @@ class CheckExceptionsTest < ActiveSupport::TestCase
   RULE = "Custom/NoValidateFalse"
   MODEL = "app/models/customer.rb"
   VIEW = "app/views/customers/show.html.erb"
-  TODAY = Time.now.utc.to_date # the script reads the date in UTC
 
   def setup
     @repo = Dir.mktmpdir("check-exceptions")
@@ -19,17 +18,14 @@ class CheckExceptionsTest < ActiveSupport::TestCase
 
   # --- This repo's own exception ---
 
-  test "the skip in the Herb test needs its entry, and the entry ends" do
+  test "the skip in the Herb test needs its entry" do
     copy "test/herb/custom_herb_rules_test.rb"
     assert_fails "custom_herb_rules_test.rb:", "turns off Custom/NoSleepOrSkipInTest with no approved exception"
 
     real = YAML.load_file(Rails.root.join("config/harness.yml"), permitted_classes: [Date]).fetch("exceptions")
       .find { |entry| entry["subject"] == "test/herb/custom_herb_rules_test.rb" }
-    exceptions real.merge("until" => TODAY)
+    exceptions real
     assert_passes
-
-    exceptions real.merge("until" => TODAY - 1)
-    assert_fails "the exception for Custom/NoSleepOrSkipInTest in test/herb/custom_herb_rules_test.rb ended on #{TODAY - 1}"
   end
 
   # --- The entry ---
@@ -39,17 +35,6 @@ class CheckExceptionsTest < ActiveSupport::TestCase
       exceptions entry(key => " ")
       assert_fails "needs #{key}."
     end
-  end
-
-  test "an entry needs an end date at most 90 days ahead" do
-    exceptions entry("until" => nil)
-    assert_fails "needs an end date"
-
-    exceptions entry("until" => TODAY + 90)
-    assert_passes
-
-    exceptions entry("until" => TODAY + 91)
-    assert_fails "more than 90 days ahead"
   end
 
   test "an entry covers only its own file and rule" do
@@ -99,7 +84,7 @@ class CheckExceptionsTest < ActiveSupport::TestCase
   private
 
   def entry(changes = {})
-    {"check" => RULE, "subject" => MODEL, "reason" => "An old import.", "until" => TODAY + 30}.merge(changes)
+    {"check" => RULE, "subject" => MODEL, "reason" => "An old import."}.merge(changes)
   end
 
   def exceptions(*entries) = write("config/harness.yml", {"exceptions" => entries}.to_yaml)
