@@ -17,6 +17,9 @@ require "json"
 require "open3"
 require "yaml"
 
+# The input can hold characters such as "é", and a hook can start with no language set.
+Encoding.default_external = Encoding::UTF_8
+
 module PreWriteGenerators
   LIST = "config/harness.yml"
   KEYS = %w[name paths generator why].freeze

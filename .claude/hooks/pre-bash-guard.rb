@@ -16,6 +16,9 @@
 require "json"
 require "shellwords"
 
+# The input can hold characters such as "é", and a hook can start with no language set.
+Encoding.default_external = Encoding::UTF_8
+
 module PreBashGuard
   SECRET_HELP = "agents may not read, decrypt or edit the Rails credentials or their keys. " \
                 "Ask the owner to change them."

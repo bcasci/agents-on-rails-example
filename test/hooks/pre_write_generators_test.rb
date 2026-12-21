@@ -58,6 +58,12 @@ class PreWriteGeneratorsTest < ActiveSupport::TestCase
     end
   end
 
+  test "characters beyond ASCII are read, also with no language set" do
+    input = {tool_name: "Write", tool_input: {file_path: "app/jobs/order_job.rb", content: "# Café"}, cwd: @repo}
+
+    assert_equal ["", 0], run_hook(JSON.generate(input))
+  end
+
   test "input that is not JSON is refused" do
     assert_equal 2, run_hook("not json").last
   end
@@ -69,7 +75,7 @@ class PreWriteGeneratorsTest < ActiveSupport::TestCase
   def write_file(path) = run_hook(JSON.generate(tool_name: "Write", tool_input: {file_path: path}, cwd: @repo))
 
   def run_hook(stdin)
-    _output, error, status = Open3.capture3({"CLAUDE_PROJECT_DIR" => @repo}, "bash", "-c", HOOK, stdin_data: stdin, chdir: @repo)
+    _output, error, status = Open3.capture3({"CLAUDE_PROJECT_DIR" => @repo, "LC_ALL" => "C"}, "bash", "-c", HOOK, stdin_data: stdin, chdir: @repo)
     [error, status.exitstatus]
   end
 end
