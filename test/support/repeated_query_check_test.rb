@@ -15,4 +15,10 @@ class RepeatedQueryCheckTest < ActiveSupport::TestCase
 
     assert_nothing_raised { Prosopite.finish }
   end
+
+  test "fixtures named in a test are accepted, although each is loaded with its own query" do
+    customers(:ada, :ben)
+
+    assert_nothing_raised { Prosopite.finish }
+  end
 end

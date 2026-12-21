@@ -7,6 +7,10 @@ require "prosopite"
 
 Prosopite.raise = true # fail the test; without this line the report only goes to log/test.log
 
+# customers(:ada, :ben) in a test loads each fixture with its own query. That is Rails' fixture helper, not
+# the app, so the check ignores the queries it makes.
+Prosopite.allow_stack_paths = ["active_record/test_fixtures.rb"]
+
 module RepeatedQueryCheck
   extend ActiveSupport::Concern
 
