@@ -17,9 +17,11 @@ class GeneratedCodeTest < GeneratorTestCase
     assert_not GeneratedInvoice.new.valid?, "belongs_to must require a customer"
   end
 
+  # Its model has its own name: the test above leaves GeneratedInvoice loaded, and a generator refuses a
+  # name in use.
   test "the linter accepts every Ruby file the generators make" do
     self.class.tests Custom::Generators::ModelGenerator
-    run_generator %w[GeneratedInvoice customer:references total_cents:integer]
+    run_generator %w[GeneratedReceipt customer:references total_cents:integer]
     run_generator %w[GeneratedTotal --plain]
     self.class.tests Custom::Generators::LinterRuleGenerator
     run_generator %w[NoDefaultScope --rule=docs/standards/models.md#scopes]
