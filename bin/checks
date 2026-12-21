@@ -1,18 +1,21 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
-# bin/checks: a starter. It runs the steps listed in config/checks.yml. Needs only Ruby, no gems.
+# bin/checks: a starter. It runs the steps in the `checks` section of config/harness.yml. Needs only Ruby,
+# no gems.
 #
 #   bin/checks commit   the steps for `commit`, on the staged files. The pre-commit hook runs this.
 #   bin/checks push     the steps for `push`, on the commits being pushed. The pre-push hook runs this.
-#   bin/checks ci       the steps for `ci`, on the whole repo.
-#   bin/checks ci NAME  only the step with that name. Rails' bin/ci runs each `ci` step this way.
+#   bin/checks ci NAME  the `ci` step with that name, on the whole repo. Rails' bin/ci, the CI run,
+#                       runs each `ci` step this way. Run it to repeat one step that failed in CI.
+#   bin/checks ci       every `ci` step, without Rails. Use bin/ci for the CI run.
 #
 # Every step that applies runs, so one run reports every problem. A failed step marked `fail_fast`
 # stops the run. Each step writes its output to tmp/checks/; the screen shows pass or fail and the file.
 #
-# Exit: 0 every step passed or was skipped; 1 a step failed; 2 the command or config/checks.yml is wrong.
+# Exit: 0 every step passed or was skipped; 1 a step failed; 2 the command or the `checks` section is wrong.
 
+require "date"
 require "fileutils"
 require "open3"
 require "shellwords"
@@ -23,15 +26,16 @@ MODES = %w[commit push ci].freeze
 NEXT_STEP = {
   "commit" => "fix them, stage the fixes, and commit again",
   "push" => "commit the fixes, then push again",
-  "ci" => "fix them and run bin/checks ci again"
+  "ci" => "fix them and run bin/ci again"
 }.freeze
 
 # Commit and push read the list from the commit being checked, not from the working folder.
 MISSING_LIST = {
-  "commit" => "config/checks.yml is not in this commit. Stage it with the commit (git add config/checks.yml), " \
-              "then commit again. Commit the list before you turn the hooks on.",
-  "push" => "config/checks.yml is not in a commit being pushed. Commit it, then push again.",
-  "ci" => "config/checks.yml is missing. Add the list of checks there; the starter shows the shape."
+  "commit" => "config/harness.yml is not in this commit. Stage it with the commit (git add config/harness.yml), " \
+              "then commit again. Commit it before you turn the hooks on.",
+  "push" => "config/harness.yml is not in a commit being pushed. Commit it, then push again.",
+  "ci" => "config/harness.yml is missing. Add it, with the list of checks in its `checks` section; the starter " \
+          "shows the shape."
 }.freeze
 
 def usage(message)
@@ -60,6 +64,18 @@ def changed(*range, root:, env: {})
   git("diff", "--name-only", "-z", "--diff-filter=ACMR", *range, dir: root, env: env).split("\0")
 end
 
+# The branch a push is compared with: the remote's default branch, as git recorded it at clone
+# (origin/HEAD). A repo whose remote was added by hand may not have it, so origin/main is the fallback.
+def default_branch(root)
+  head, status = Open3.capture2("git", "symbolic-ref", "-q", "--short", "refs/remotes/origin/HEAD", chdir: root)
+  return head.strip if status.success?
+
+  _, status = Open3.capture2("git", "rev-parse", "--verify", "-q", "origin/main^{commit}", chdir: root)
+  return "origin/main" if status.success?
+
+  usage("cannot tell the default branch of origin. Run git remote set-head origin --auto, then push again.")
+end
+
 def targets(mode, root)
   case mode
   when "ci" then [[root, nil]]
@@ -69,9 +85,10 @@ def targets(mode, root)
     lines = $stdin.tty? ? [] : $stdin.read.lines
     commits = lines.map { |line| line.split[1] }.reject { |sha| sha.nil? || sha.match?(/\A0+\z/) }
     commits = [git("rev-parse", "HEAD", dir: root).strip] if lines.empty?
+    main = default_branch(root)
     commits.map do |sha|
-      base, status = Open3.capture2("git", "merge-base", "origin/main", sha, chdir: root)
-      usage("#{sha[0, 7]} shares no history with origin/main. Run git fetch origin main, or rebase onto main.") unless status.success?
+      base, status = Open3.capture2("git", "merge-base", main, sha, chdir: root)
+      usage("#{sha[0, 7]} shares no history with #{main}. Run git fetch origin, or rebase onto #{main}.") unless status.success?
       index = { "GIT_INDEX_FILE" => File.join(Dir.mktmpdir("checks-index"), "index") }
       git("read-tree", sha, dir: root, env: index)
       [copy_of(root, index), changed(base.strip, sha, root: root)]
@@ -81,18 +98,35 @@ end
 
 # --- The steps -------------------------------------------------------------------------------------
 
+# Each problem gets its own message, which names the step and says what to write.
+def check_step(step)
+  usage("each step needs a `name` of letters, digits, - or _: #{step.inspect}") unless
+    step.is_a?(Hash) && step["name"].to_s.match?(/\A[\w-]+\z/)
+  name = step["name"]
+  usage("step #{name}: `command` must be text, such as bin/rubocop. Put quotes around it if YAML reads it " \
+        "as something else (true, false, a number).") unless step["command"].is_a?(String)
+  usage("step #{name}: `when` must be a list of moments, such as [commit, push, ci]") unless step["when"].is_a?(Array)
+  usage("step #{name}: `when` takes #{MODES.join(", ")}") unless (step["when"] - MODES).empty?
+  output = step["output"]
+  return if output.nil?
+
+  usage("step #{name}: `output` needs a `format`, the report's file extension such as json, and optionally " \
+        "`args`, the arguments that make the tool write it, for example:\n" \
+        "    output:\n      format: json\n      args: --format json --out {output}") unless
+    output.is_a?(Hash) && output["format"].to_s.match?(/\A\w+\z/) && [String, NilClass].include?(output["args"].class)
+end
+
 def load_steps(dir, mode)
-  path = File.join(dir, "config/checks.yml")
+  path = File.join(dir, "config/harness.yml")
   usage(MISSING_LIST.fetch(mode)) unless File.exist?(path)
-  steps = YAML.safe_load_file(path).fetch("steps")
-  steps.each do |step|
-    usage("each step needs a name, a command and a `when` list: #{step.inspect}") unless
-      step["name"].to_s.match?(/\A[\w-]+\z/) && step["command"].is_a?(String) && step["when"].is_a?(Array)
-    usage("step #{step["name"]}: `when` takes #{MODES.join(", ")}") unless (step["when"] - MODES).empty?
-  end
+  # The other sections hold dates (an exception's `until`), so YAML may read a Date.
+  harness = YAML.safe_load_file(path, permitted_classes: [Date])
+  steps = harness["checks"] if harness.is_a?(Hash)
+  usage("config/harness.yml needs a `checks` section: a list of steps") unless steps.is_a?(Array)
+  steps.each { |step| check_step(step) }
   steps.select { |step| step["when"].include?(mode) }
 rescue Psych::Exception, KeyError, NoMethodError => e
-  usage("config/checks.yml cannot be read: #{e.message}")
+  usage("config/harness.yml cannot be read: #{e.message}")
 end
 
 def run_step(step, dir, files, out_dir, env)
@@ -163,5 +197,5 @@ if failed.empty?
   exit 0
 end
 puts "bin/checks #{mode}: #{failed.size} of #{passed.size + failed.size} failed (#{failed.join(", ")}). " \
-     "Read the files above, then #{NEXT_STEP[mode]}."
+     "Read the files above, then #{only ? "fix them and run bin/checks #{mode} #{only} again" : NEXT_STEP[mode]}."
 exit 1

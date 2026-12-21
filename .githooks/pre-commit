@@ -1,4 +1,4 @@
 #!/usr/bin/env bash
-# .githooks/pre-commit: runs the `commit` steps of config/checks.yml on the staged files.
+# .githooks/pre-commit: runs the `commit` steps of config/harness.yml on the staged files.
 # bin/setup and the Claude Code SessionStart hook (.claude/settings.json) turn it on.
 exec "$(git rev-parse --show-toplevel)/bin/checks" commit

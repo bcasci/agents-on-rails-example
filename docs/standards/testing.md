@@ -20,7 +20,7 @@ A starting point for the owner to change: the Rails defaults this app uses, writ
 
 - A rule of a model (a validation, a scope, a method): a model test in `test/models/`.
 - What a request does (status, redirect, what is saved, who may do it): an integration test in `test/integration/`, or a controller test in `test/controllers/`.
-- A whole journey that needs a browser, such as one with JavaScript: a system test in `test/system/`. Write one only when no lower tier can see the result. There are none yet; the first one also turns on the `system-tests` step in `config/checks.yml`.
+- A whole journey that needs a browser, such as one with JavaScript: a system test in `test/system/`. Write one only when no lower tier can see the result. There are none yet; the first one also turns on the `system-tests` step in `config/harness.yml`.
 
 ## Example
 
