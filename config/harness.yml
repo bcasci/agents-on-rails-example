@@ -2,8 +2,8 @@
 # in one file. Tools that have their own settings file keep it where the tool expects it:
 # .standard.yml, .claude/settings.json, .github/workflows/ci.yml.
 #
-# The whole file is a rule file: an agent may propose a change, such as a new check, and the owner
-# merges it. Its sections: checks, exceptions, limits, owner_files, generators.
+# bin/merge leaves a change to this file to the owner only while the `owner_files` section lists it. Here it
+# does not, so an agent may merge one. Its sections: checks, exceptions, limits, owner_files, generators.
 
 # --- checks ---------------------------------------------------------------------------------------
 # The one list of every check this repo runs. bin/checks reads it, the git hooks (.githooks/) run its
@@ -105,7 +105,8 @@ checks:
   #   when: [ci]
 
 # --- exceptions -----------------------------------------------------------------------------------
-# Findings kept on purpose. Only the owner approves one. Two scripts read this list:
+# Findings kept on purpose. The owner decides on each one, but no check enforces that while `owner_files` does
+# not list this file. Two scripts read this list:
 #   - The `exceptions` step above, bin/check-exceptions. An entry approves the comment that turns one custom
 #     linter rule off in one file. The step fails when the comment has no entry, and when any entry has no
 #     reason.
@@ -143,8 +144,8 @@ limits:
 
 # --- owner_files ----------------------------------------------------------------------------------
 # The rule files: the files a change could loosen the rules through. bin/merge refuses a pull request that
-# changes one, so only the owner merges it. It reads this list from main. Path patterns from the root of the
-# repo: **/ spans folders.
+# changes a file this list names, so only the owner merges it. It reads this list from main. Path patterns
+# from the root of the repo: **/ spans folders.
 
 # Off in this example so agents can keep it current. In your own repo, uncomment these so only you can merge
 # changes to these files. Delete the [] too: it is the empty list, and bin/merge needs a list here.
