@@ -6,6 +6,8 @@
 > Yours will look different, and that is the idea: you add the last pieces yourself and choose the
 > standards and tools that suit your team. When you are ready to start, follow the blueprint.
 
+I'm Brandon Casci. The blueprint comes from [Boswell](https://www.boswell.io), a software company I run by myself, with AI agents. [Here's how I run it](https://www.brandoncasci.com/about.html).
+
 This example was built from blueprint **v0.2.0**, the First stage and most parts of the later stages, on Rails 8.1.
 
 It began as `rails new` plus the First stage of the blueprint, applied by
