@@ -6,6 +6,8 @@ A pull request adds its entry under Unreleased.
 
 ## [Unreleased]
 
+- The README says who made the blueprint, and links to Boswell, the product it comes from, and to how that product is run.
+
 ## [0.2.0] - 2026-12-21
 
 - A skill, `add-a-model`, in `.claude/skills/`: the steps for a new model, from the generator to a proven test, and how to tell it worked.
