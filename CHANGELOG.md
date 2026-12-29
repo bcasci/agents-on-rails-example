@@ -7,6 +7,7 @@ A pull request adds its entry under Unreleased.
 ## [Unreleased]
 
 - The README says who made the blueprint, and links to Boswell, the product it comes from, and to how that product is run.
+- Upgraded nokogiri to 1.19.8, rdoc to 8.2.0 and bootsnap to 1.27.1. Each fixes a security advisory that made the `bundler-audit` step fail.
 
 ## [0.2.0] - 2026-12-21
 
